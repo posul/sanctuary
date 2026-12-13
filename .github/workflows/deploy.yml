@@ -1,0 +1,73 @@
+name: Deploy
+
+# dev branch → dev site, main → production. Migrations are applied first.
+# Until the Cloudflare resource ids are in wrangler.jsonc (see SETUP.md), the checks still run
+# and the deploy steps are skipped with a notice.
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Lint, typecheck and test
+        run: |
+          npm run lint
+          npx tsc -b
+          npm test
+
+  deploy:
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == 'main' && 'production' || 'dev' }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 7e913278e0698cfc866d04f1fec164ba
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Is Cloudflare set up yet?
+        id: ready
+        run: |
+          if grep -q 'REPLACE_WITH' wrangler.jsonc || [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::Skipping deploy: put the D1/KV ids in wrangler.jsonc and add the CLOUDFLARE_API_TOKEN secret (SETUP.md)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Apply migrations (dev)
+        if: steps.ready.outputs.ok == 'true' && github.ref_name == 'dev'
+        run: npx wrangler d1 migrations apply sanctuary-db-dev --remote --env dev
+
+      - name: Deploy (dev)
+        if: steps.ready.outputs.ok == 'true' && github.ref_name == 'dev'
+        run: npm run deploy:dev
+
+      - name: Apply migrations (production)
+        if: steps.ready.outputs.ok == 'true' && github.ref_name == 'main'
+        run: npx wrangler d1 migrations apply sanctuary-db --remote
+
+      - name: Deploy (production)
+        if: steps.ready.outputs.ok == 'true' && github.ref_name == 'main'
+        run: npm run deploy

@@ -1,7 +1,7 @@
 // Claude connector tools. Read tools are always listed; write tools only for connections allowed to
 // change things (server.ts). Every write goes through the same db helpers as the app and is logged.
 import { todayIso } from '../../shared/today'
-import { schedule } from '../../shared/schedule'
+import { lastFinish, schedule } from '../../shared/schedule'
 import { REPAID_LABEL, STATUS_LABEL, TASK_CATEGORIES, TAX_CATEGORIES, CLAUDE_ID, type Task } from '../../shared/types'
 import { loadAll, loadTask, loadTasks } from '../db/load'
 import { insertStmt, getRow } from '../db/rows'
@@ -83,7 +83,7 @@ export const READ_TOOLS: ToolDef[] = [
         overdue: open.filter((t) => t.due_date && t.due_date < today).map((t) => taskView(t, names)),
         due_next_14_days: open.filter((t) => t.due_date && t.due_date >= today && t.due_date <= soon).map((t) => taskView(t, names)),
         critical_path: sch.criticalIds.map((id) => ({ id, title: active.find((t) => t.id === id)?.title, ...sch.tasks.get(id) })),
-        planned_end: sch.end,
+        planned_end: lastFinish(sch),
         upcoming_trips: all.trips.filter((t) => t.end_date >= today).map((t) => ({ ...t, people: t.people.map((p) => names.get(p)) })),
         costs_awaiting_reimbursement_aud: unreimbursed.reduce((s, c) => s + c.amount_cents, 0) / 100,
       }
@@ -123,7 +123,7 @@ export const READ_TOOLS: ToolDef[] = [
       const [tasks, project] = await Promise.all([loadTasks(ctx.db, "state = 'active'"), ctx.db.prepare('SELECT target_lease_date FROM project WHERE id = 1').first<{ target_lease_date: string | null }>()])
       const sch = schedule(tasks.map((t) => ({ ...t, done: t.status === 'done' })), { today: todayIso(), leaseTarget: project?.target_lease_date })
       return {
-        planned_end: sch.end,
+        planned_end: lastFinish(sch),
         target_lease_date: project?.target_lease_date ?? null,
         dependency_loops: sch.cycle,
         tasks: tasks.map((t) => ({ id: t.id, title: t.title, status: STATUS_LABEL[t.status], depends_on: t.depends_on, ...sch.tasks.get(t.id) })),

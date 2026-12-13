@@ -1,0 +1,49 @@
+@import 'tailwindcss';
+
+/* Mac first: the "desk" variant is a wide window with a mouse; everything else gets the phone layout. */
+@custom-variant desk (@media (min-width: 900px));
+
+@theme {
+  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Source Sans 3', -apple-system, system-ui, 'Segoe UI', sans-serif;
+  --text-tiny: 0.68rem;
+  --text-label: 0.76rem;
+  --text-note: 0.85rem;
+
+  --color-bg: #f1f2ec;
+  --color-surface: #fbfbf8;
+  --color-field: #ffffff;
+  --color-line: #d9ddd2;
+  --color-ink: #1f2a1f;
+  --color-muted: #66715f;
+  --color-accent: #4a6b47;
+  --color-on-accent: #f4f8f1;
+  --color-accent-soft: #e1e9dc;
+  --color-warn: #8a6a1f;
+  --color-warn-soft: #f5ecd4;
+  --color-danger: #a23b3b;
+  --color-danger-soft: #f6dfdd;
+  --color-ok: #3d6b48;
+  --color-ok-soft: #dcebdf;
+  --color-trip: #3f6f8f;
+  --color-trip-soft: #dbe8f0;
+  /* Person colours (people.colour c1..c6) */
+  --color-c0: #8b7bb8;
+  --color-c1: #4f7cac;
+  --color-c2: #3d8a7a;
+  --color-c3: #9b5fa5;
+  --color-c4: #c07a3b;
+  --color-c5: #b3525e;
+  --color-c6: #6b7f3a;
+}
+
+html { font-size: 16px; }
+@media (min-width: 900px) { html { font-size: 17px; } }
+body { @apply bg-bg text-ink font-sans antialiased; }
+h1, h2, h3 { @apply font-display; }
+
+.section-label { @apply text-label uppercase tracking-[0.12em] text-muted font-semibold; }
+.field { @apply w-full rounded-lg border border-line bg-field px-3 py-2 text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/20; }
+.card { @apply rounded-xl border border-line bg-surface; }
+.empty { @apply text-sm italic text-muted; }
+.link { @apply text-accent underline-offset-2 hover:underline; }

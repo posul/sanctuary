@@ -126,3 +126,7 @@ export function schedule(input: ScheduleInput[], opts: { today: string; leaseTar
   }
   return { tasks, end: fromDay(end), criticalIds, cycle }
 }
+
+/** The last day any task finishes (the end without the target lease date). */
+export const lastFinish = (r: ScheduleResult): string | null =>
+  [...r.tasks.values()].reduce<string | null>((m, p) => (!m || p.finish > m ? p.finish : m), null)

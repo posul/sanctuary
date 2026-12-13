@@ -1,0 +1,103 @@
+name: Backup production DB
+
+# Nightly dump of the production D1 database, committed to the orphan `db-backups` branch of
+# this (private) repo. Cloudflare's own Time Travel already covers the last 30 days; this exists
+# for anything older, and to keep a copy outside Cloudflare.
+#
+# Note: the dump contains real family data (costs, contacts) and the password hashes. It stays in this
+# private repo — don't make the repo public, and don't copy dumps anywhere else.
+#
+# R2 photos are NOT included here. The Worker's own nightly cron also writes a JSON copy of every
+# table to R2 (backups/YYYY-MM-DD.json, kept 60 days).
+
+on:
+  schedule:
+    # 16:10 UTC ≈ early morning in Sydney, well away from the deploy workflow.
+    - cron: '10 16 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 7e913278e0698cfc866d04f1fec164ba
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Is Cloudflare set up yet?
+        run: |
+          if grep -q 'REPLACE_WITH' wrangler.jsonc; then echo "::notice::Not set up yet (SETUP.md); nothing to back up."; echo "SKIP=1" >> "$GITHUB_ENV"; fi
+
+      - name: Export production D1
+        if: env.SKIP != '1'
+        run: npx wrangler d1 export sanctuary-db --remote --output=dump.sql
+
+      - name: Sanity-check the dump
+        if: env.SKIP != '1'
+        run: |
+          set -euo pipefail
+          test -s dump.sql || { echo "::error::dump.sql is empty"; exit 1; }
+          # A truncated dump is worse than no dump, because it looks like a backup.
+          # Table names are quoted inconsistently in D1 exports, hence the loose pattern.
+          for table in project people tasks areas costs; do
+            grep -Eq "CREATE TABLE (IF NOT EXISTS )?\"?${table}\"? *\(" dump.sql \
+              || { echo "::error::dump.sql is missing table $table — refusing to commit it"; exit 1; }
+          done
+          rows=$(grep -c '^INSERT INTO' dump.sql || true)
+          [ "$rows" -gt 0 ] || { echo "::error::dump.sql has schema but no data — refusing to commit it"; exit 1; }
+          echo "dump.sql looks sane ($(wc -c < dump.sql) bytes, $rows INSERT statements)"
+
+      - name: Commit to the db-backups branch
+        if: env.SKIP != '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          sha=$(sha256sum dump.sql | cut -d' ' -f1)
+          # -n so identical data gzips to identical bytes (no embedded timestamp).
+          gzip -n -9 -c dump.sql > dump.sql.gz
+
+          work=$(mktemp -d)
+          cd "$work"
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+
+          if git fetch -q --depth=1 origin db-backups 2>/dev/null; then
+            git checkout -q FETCH_HEAD
+            git switch -q -c db-backups
+          else
+            echo "No db-backups branch yet — starting one."
+            git checkout -q --orphan db-backups
+          fi
+
+          if [ -f latest.sha256 ] && [ "$(cat latest.sha256)" = "$sha" ]; then
+            echo "Database unchanged since the last backup — nothing to commit."
+            exit 0
+          fi
+
+          mkdir -p backups
+          cp "$GITHUB_WORKSPACE/dump.sql.gz" "backups/$(date -u +%Y-%m-%d).sql.gz"
+          printf '%s' "$sha" > latest.sha256
+
+          git add -A
+          git commit -q -m "Backup $(date -u +%Y-%m-%d) ($(wc -c < "$GITHUB_WORKSPACE/dump.sql") bytes)"
+          git push -q origin db-backups
+          echo "Committed backups/$(date -u +%Y-%m-%d).sql.gz"

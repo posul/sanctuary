@@ -32,16 +32,24 @@ peopleRoutes.post('/admin/people', async (c) => {
 peopleRoutes.patch('/admin/people/:id', async (c) => {
   const id = idOf(c.req.param('id'))
   if (!id) return c.json({ error: 'Bad id.' }, 400)
-  const b = await c.req.json<{ name?: string; email?: string; is_admin?: boolean; active?: boolean; password?: string }>()
+  const b = await c.req.json<{ name?: string; email?: string | null; is_admin?: boolean; active?: boolean; password?: string }>()
   if (id === c.get('personId') && (b.is_admin === false || b.active === false)) {
     return c.json({ error: "You can't remove your own admin rights or access." }, 400)
   }
   const sets: string[] = []
   const binds: unknown[] = []
-  if (b.name !== undefined) (sets.push('name = ?'), binds.push(String(b.name).trim()))
-  if (b.email !== undefined) (sets.push('email = ?'), binds.push(String(b.email).trim() || null))
-  if (b.is_admin !== undefined) (sets.push('is_admin = ?'), binds.push(b.is_admin ? 1 : 0))
-  if (b.active !== undefined) (sets.push('active = ?', 'session_epoch = session_epoch + 1'), binds.push(b.active ? 1 : 0))
+  const add = (sql: string[], v: unknown) => {
+    sets.push(...sql)
+    binds.push(v)
+  }
+  if (b.name !== undefined) {
+    const name = String(b.name ?? '').trim()
+    if (!name) return c.json({ error: 'Name is required.' }, 400)
+    add(['name = ?'], name)
+  }
+  if (b.email !== undefined) add(['email = ?'], String(b.email ?? '').trim() || null)
+  if (b.is_admin !== undefined) add(['is_admin = ?'], b.is_admin ? 1 : 0)
+  if (b.active !== undefined) add(['active = ?', 'session_epoch = session_epoch + 1'], b.active ? 1 : 0)
   if (b.password !== undefined) {
     const problem = passwordProblem(b.password)
     if (problem) return c.json({ error: problem }, 400)

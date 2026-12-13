@@ -33,7 +33,7 @@ function page(body: string, status = 200) {
   label.check { display: flex; gap: 10px; text-transform: none; letter-spacing: 0; font-size: .95rem; color: #1f2a1f; }
   label.check input { width: auto; }
 </style></head><body><main>${body}</main></body></html>`,
-    { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'" } },
+    { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https:; frame-ancestors 'none'" } },
   )
 }
 

@@ -1,0 +1,67 @@
+# Sanctuary
+
+Shared website for Paul, Mark and Megan to get Mum's house (3 Sanctuary Place, The Peak, Hillvue NSW 2340) ready to rent: tasks, a Gantt chart with the critical path, trips to Tamworth, rooms and places, photos, costs for tax, contacts and decisions. Modelled on Tripper (posul/tripper): same stack, pipeline and Claude connector. The approved plan is a Claude Doc (link in SETUP.md).
+
+- **Production:** `sanctuary.<account>.workers.dev` once SETUP.md is done. **Dev:** `sanctuary-dev.<account>.workers.dev` (DEV badge).
+- Mac first, iPhone second: every screen must work at 375px wide, but the desk layout (≥900px, `desk:` variant) is the main one.
+
+## Stack and layout
+
+Cloudflare Worker (Hono) serving the API plus a React 19 + Vite + Tailwind v4 + Zustand SPA, built together by `@cloudflare/vite-plugin`. D1 (data), R2 (photos, private, served only through `/api/photos/:id/raw`), KV (sessions, rate limits, OAuth).
+
+- `src/shared/` — types and helpers for both sides. `types.ts` holds categories, labels and the `*_FIELDS` lists; `schedule.ts` is the Gantt/critical-path maths (tested in `tests/`); `dates.ts` whole-day ISO maths.
+- `src/worker/` — `index.ts` wires middleware and routes and wraps everything in `OAuthProvider`. `routes/*` call `db/*`. Every write is checked by `db/validate.ts` (`clean(table, input)`), shared with Claude's write tools. Simple tables use `routes/crud.ts`; tasks have their own (`db/tasks.ts`) because of owners, dependencies and contacts.
+- `src/react-app/` — `App.tsx` (sidebar on desk, bottom bar + More on phone, path routing via `store/app.ts`), `screens/*`, `components/*`. All data comes from one `GET /api/bootstrap`; every change calls `save()` then reloads.
+
+## Security (more than Tripper, on purpose)
+
+- Username + password per person. PBKDF2-SHA256, 100k iterations (`lib/password.ts`, same format in `scripts/user.ts`). Minimum 12 characters.
+- Sessions in KV, cookie `sanctuary_session` (HttpOnly, Secure, SameSite=Strict, 30 days). `session_epoch` on the person ends every session on password reset or switch-off.
+- Lockout: 5 failures per username or 10 per IP in 15 minutes (`tooManyFails`).
+- Every non-GET `/api` request needs the `X-Sanctuary: 1` header (CSRF). `lib/api.ts` adds it.
+- Cloudflare Access in front of the site (SETUP.md). When `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` are set, `/api` also verifies the Access JWT. `/mcp`, `/oauth/*`, `/.well-known/*` must bypass Access (Claude's servers can't sign in to it); they have their own OAuth.
+- No legal or sensitive documents in the app: Decisions → Documents holds links to private iCloud folders only.
+
+## Claude connector (MCP)
+
+Same design as Tripper: `/mcp` needs an OAuth token; `/authorize` (`routes/mcpAuth.ts`) asks for the person's own Sanctuary username and password, plus "Allow changes". Read tools and write tools are in `mcp/tools.ts`. **Everything Claude adds is a draft task** (or a proposed decision) for people to review; `update_task` needs the version. Every write is one D1 batch with an `mcp_writes` audit row; Admin → Claude lists connections, the change log and Undo. Claude edits as person id 0, a hidden inactive row; `loadPeople` skips it. `MCP_WRITES=on` in wrangler vars enables write tools.
+
+## Commands
+
+```bash
+npm run dev              # local app + local D1/R2/KV at http://localhost:5173
+npm run db:migrate       # apply migrations to the local D1
+npm run user -- --username paul --name Paul [--target local|dev|prod]   # create first admin / reset a password
+npx tsc -b && npm run lint && npm test   # before committing
+npm run deploy:dev / npm run deploy      # manual deploys (CI normally does this)
+```
+
+## Deploying
+
+`.github/workflows/deploy.yml`: checks on every push and PR; **`dev` → dev site**, **`main` → production**, migrations first. Deploy steps skip themselves until wrangler.jsonc has real ids. `backup.yml` dumps production D1 nightly to the `db-backups` branch; the Worker cron also writes a JSON copy to R2.
+
+## Rules
+
+- **Never commit secrets** (`.dev.vars` is gitignored). Production data is real: data only flows prod → dev.
+- **Schema changes = a new numbered migration.** Never edit an applied migration.
+- **No native dialogs**: `confirmDialog()` from `lib/confirm.ts`.
+- **One way to add photos**: `components/Photos.tsx` (`Photos`, `AddPhotosButton`, `PhotoGrid`, the viewer). Every photo has a note and can link to a room/place, a task and/or a cost (receipts). Don't add other upload UIs (Paul found Tripper's inconsistent).
+- **One way to edit a record**: `components/Edit.tsx` `EditPanel` + `lib/form.ts`, or `TaskPanel` for tasks. Panels slide in from the right on desk, full screen on the phone. Deletes always confirm.
+- **Zustand selectors must return stable values**: select `s.data` pieces and derive with `.filter` outside the selector; use `NONE` for empty lists. A selector that builds a new array loops forever.
+- Links open in a new tab (`target="_blank" rel="noopener noreferrer"`).
+
+## Design decisions (settled with Paul — don't undo without asking)
+
+- **No countdown and no dates back-calculated from the lease date.** The target lease date (Settings) is only a reference line on the Gantt and a warning when the plan runs past it.
+- **Tasks start as drafts** and count only once accepted (Tasks → To review; Accept/Reject). The old tracker sheet's 26 tasks and 5 NSW minimum-standards checks were imported as drafts (`migrations/0002_seed.sql`, generated by `scripts/gen-seed.ts`).
+- **Tasks can have several owners**; owners are the people Admin adds. **Repairs are tasks** in the Repairs category (with contacts and costs), not a separate table.
+- **Gantt** shows trips and tasks, dependencies (finish-to-start), the critical path in red, today and lease lines; tasks are added and edited from the Gantt as well as Tasks, Home, House and Trips.
+- **Trips are added by people**; Claude may only suggest them.
+- **Rooms include places** (garden, garage, utilities). Clear-out is broad brush: one decision line per room, not an item inventory. Little selling.
+- **Costs**: anyone can pay; paid back from Mum's estate, held against future rent, or shared. Tracked by Australian financial year with tax categories (a first guess, to check with the accountant). CSV export.
+- **Look**: calm sage palette, Fraunces headings, Source Sans 3 body, semantic colour tokens only (`bg-surface`, `text-muted`, `text-accent`…), drawn icons only (`components/Icon.tsx`), dates always `en-AU`.
+- Post-lease landlord log: decide in June 2027.
+
+## Backlog
+
+`Backlog.md` is the single list of outstanding work.
