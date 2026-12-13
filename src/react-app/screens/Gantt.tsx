@@ -2,7 +2,8 @@
 // Click a bar or name to edit; double-click an empty spot in a row's lane, or use Add task, to add one.
 import { useMemo, useState } from 'react'
 import { addDays, fromDay, toDay } from '../../shared/dates'
-import { lastFinish, schedule } from '../../shared/schedule'
+import { lastFinish } from '../../shared/schedule'
+import { orderTree, scheduleTree } from '../../shared/tree'
 import { TARGET_LABEL, TASK_CATEGORIES } from '../../shared/types'
 import { Icon } from '../components/Icon'
 import { Button, Owners, PageTitle, Pill } from '../components/ui'
@@ -18,7 +19,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 type Row =
   | { kind: 'group'; label: string; category?: string }
   | { kind: 'trip'; id: number; label: string; start: string; finish: string; people: number[] }
-  | { kind: 'task'; id: number; label: string; start: string; finish: string; critical: boolean; conflict: boolean; floating: boolean; done: boolean; owners: number[]; slack: number; depends_on: number[] }
+  | { kind: 'task'; id: number; label: string; start: string; finish: string; critical: boolean; conflict: boolean; floating: boolean; done: boolean; owners: number[]; slack: number; depends_on: number[]; level: number; summary: boolean }
 
 export function Gantt() {
   const data = useApp((s) => s.data!)
@@ -26,6 +27,8 @@ export function Gantt() {
   const [zoom, setZoom] = useState<keyof typeof ZOOMS>('Weeks')
   const [hideDone, setHideDone] = useState(false)
   const [criticalOnly, setCriticalOnly] = useState(false)
+  const [folded, setFolded] = useState<Set<number>>(() => new Set())
+  const fold = (id: number) => setFolded((f) => { const n = new Set(f); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const today = todayIso()
   const lease = data.project.target_date
   const outcome = data.project.outcome
@@ -33,22 +36,28 @@ export function Gantt() {
 
   const { rows, start, days, end, cycle } = useMemo(() => {
     const active = data.tasks.filter((t) => t.state === 'active')
-    const sch = schedule(active.map((t) => ({ ...t, done: t.status === 'done' })), { today, target: lease })
+    const sch = scheduleTree(active.map((t) => ({ ...t, done: t.status === 'done' })), { today, target: lease })
+    // Subtasks follow their parent (whatever their own category); a tree sits under its top task's category.
+    const sorted = [...active].sort((a, b) => sch.tasks.get(a.id)!.start.localeCompare(sch.tasks.get(b.id)!.start) || a.id - b.id)
+    let root = ''
+    const tree = orderTree(sorted).map((e) => ({ ...e, cat: e.level === 1 ? (root = e.task.category) : root }))
+    // Subtasks of a folded task are hidden (and theirs).
+    const hidden = new Set<number>()
+    for (const { task: t } of tree) if (t.parent_id != null && (folded.has(t.parent_id) || hidden.has(t.parent_id))) hidden.add(t.id)
     const rows: Row[] = []
     if (data.trips.length) {
       rows.push({ kind: 'group', label: 'Trips to Tamworth' })
       for (const t of data.trips) rows.push({ kind: 'trip', id: t.id, label: t.title, start: t.start_date, finish: t.end_date, people: t.people })
     }
     for (const cat of TASK_CATEGORIES) {
-      const list = active
-        .filter((t) => t.category === cat)
-        .map((t) => ({ t, p: sch.tasks.get(t.id)! }))
-        .filter(({ t, p }) => (!hideDone || t.status !== 'done') && (!criticalOnly || p.critical))
-        .sort((a, b) => a.p.start.localeCompare(b.p.start) || a.t.id - b.t.id)
+      const list = tree
+        .filter((e) => e.cat === cat)
+        .map((e) => ({ t: e.task, level: e.level, p: sch.tasks.get(e.task.id)! }))
+        .filter(({ t, p }) => (!hideDone || t.status !== 'done') && (!criticalOnly || p.critical) && !hidden.has(t.id))
       if (!list.length) continue
       rows.push({ kind: 'group', label: cat, category: cat })
-      for (const { t, p } of list) {
-        rows.push({ kind: 'task', id: t.id, label: t.title, start: p.start, finish: p.finish, critical: p.critical, conflict: p.conflict, floating: p.floating, done: t.status === 'done', owners: t.owners, slack: p.slack, depends_on: t.depends_on })
+      for (const { t, p, level } of list) {
+        rows.push({ kind: 'task', id: t.id, label: t.title, start: p.start, finish: p.finish, critical: p.critical, conflict: p.conflict, floating: p.floating, done: t.status === 'done', owners: t.owners, slack: p.slack, depends_on: t.depends_on, level, summary: sch.summaries.has(t.id) })
       }
     }
     const dates = [today, ...rows.flatMap((r) => ('start' in r ? [r.start, r.finish] : [])), ...(lease ? [lease] : [])]
@@ -57,7 +66,7 @@ export function Gantt() {
     // Start on the 1st of a month so the month labels line up.
     const first = fromDay(lo).slice(0, 8) + '01'
     return { rows, start: first, days: hi - toDay(first) + 1, end: lastFinish(sch), cycle: sch.cycle }
-  }, [data, today, lease, hideDone, criticalOnly])
+  }, [data, today, lease, hideDone, criticalOnly, folded])
 
   const x = (iso: string) => (toDay(iso) - toDay(start)) * ppd
   const width = days * ppd
@@ -123,11 +132,24 @@ export function Gantt() {
               ) : (
                 <button
                   key={`${r.kind}${r.id}`}
-                  style={{ height: ROW }}
-                  className="flex w-full items-center gap-2 px-3 text-left text-sm hover:bg-accent-soft"
+                  className={`flex w-full items-center gap-2 pr-3 text-left text-sm hover:bg-accent-soft ${r.kind === 'task' && r.summary ? 'font-semibold' : ''}`}
+                  style={{ height: ROW, paddingLeft: `${0.75 + (r.kind === 'task' ? r.level - 1 : 0) * 1.1}rem` }}
                   onClick={() => (r.kind === 'task' ? editTask(r.id) : useApp.getState().go('trips', r.id))}
                   title={r.label}
                 >
+                  {r.kind === 'task' && r.summary && (
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      className="-ml-1 rounded p-0.5 text-muted hover:text-ink"
+                      onClick={(e) => { e.stopPropagation(); fold(r.id) }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); fold(r.id) } }}
+                      aria-label={folded.has(r.id) ? 'Show subtasks' : 'Hide subtasks'}
+                      title={folded.has(r.id) ? 'Show subtasks' : 'Hide subtasks'}
+                    >
+                      <Icon name="chevron" className={`size-4 transition-transform ${folded.has(r.id) ? '' : 'rotate-90'}`} />
+                    </span>
+                  )}
                   {r.kind === 'task' && r.conflict && <span title="Starts before something it waits for has finished"><Icon name="warn" className="size-4 text-warn" /></span>}
                   <span className={`truncate ${r.kind === 'task' && r.done ? 'text-muted line-through' : ''}`}>{r.label}</span>
                   <span className="flex-1" />
@@ -184,6 +206,23 @@ export function Gantt() {
                       : r.critical
                         ? 'bg-danger text-white'
                         : 'bg-accent text-on-accent'
+                if (r.kind === 'task' && r.summary) {
+                  // A task with subtasks: a bracket spanning them, not a bar of its own.
+                  return [
+                    lane,
+                    <button
+                      key={`sum${r.id}`}
+                      className={`absolute ${r.done ? 'text-line' : r.critical ? 'text-danger' : 'text-ink/70'}`}
+                      style={{ top: top + 12, height: ROW - 24, left, width: w }}
+                      onClick={() => editTask(r.id)}
+                      title={`${r.label} (subtasks)\n${fmtDate(r.start)} to ${fmtDate(r.finish)}`}
+                    >
+                      <span className="absolute inset-x-0 top-0 h-1.5 rounded-sm bg-current" />
+                      <span className="absolute top-0 left-0 h-full w-1 rounded-b-sm bg-current" />
+                      <span className="absolute top-0 right-0 h-full w-1 rounded-b-sm bg-current" />
+                    </button>,
+                  ]
+                }
                 return [
                   lane,
                   <button

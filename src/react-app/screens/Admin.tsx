@@ -53,9 +53,13 @@ function PersonEditor({ person, onClose }: { person: Person | null; onClose: () 
     const ok = await save(() => (person ? api.patch(`/admin/people/${person.id}`, body) : api.post('/admin/people', body)))
     if (ok) onClose()
   }
+  const remove = async () => {
+    if (!person || !(await confirmDialog(`Delete ${person.name}? They can no longer sign in, and they come off any tasks and trips they were on. To keep their history, switch them off instead.`, { confirmLabel: 'Delete', danger: true }))) return
+    if (await save(() => api.del(`/admin/people/${person.id}`))) onClose()
+  }
   const valid = !!f.name.trim() && (person ? !f.password || f.password.length >= 12 : isUsername(f.username.trim().toLowerCase()) && f.password.length >= 12)
   return (
-    <Panel title={person ? `Edit ${person.name}` : 'Add person'} onClose={onClose} footer={<><Button variant="primary" disabled={!valid} onClick={() => void submit()}>{person ? 'Save' : 'Add'}</Button><Button onClick={onClose}>Cancel</Button></>}>
+    <Panel title={person ? `Edit ${person.name}` : 'Add person'} onClose={onClose} footer={<><Button variant="primary" disabled={!valid} onClick={() => void submit()}>{person ? 'Save' : 'Add'}</Button><Button onClick={onClose}>Cancel</Button>{person && !self && <Button variant="danger" className="ml-auto" onClick={() => void remove()}>Delete</Button>}</>}>
       <Field label="Name"><input className="field" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus /></Field>
       <Field label="Username (a short name or their email)">
         <input className="field" autoCapitalize="none" value={f.username} disabled={!!person} onChange={(e) => setF({ ...f, username: e.target.value })} />

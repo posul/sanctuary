@@ -22,6 +22,7 @@ export const SCHEMAS: Record<string, Record<string, Kind>> = {
     priority: { t: 'enum', values: ['must', 'nice'], nullable: true },
     area_id: { t: 'ref' },
     trip_id: { t: 'ref' },
+    parent_id: { t: 'ref' },
     start_date: date(),
     due_date: date(),
     duration_days: { t: 'int', min: 1, max: 365 },

@@ -35,6 +35,10 @@ for (const [path, state] of [['accept', 'active'], ['reject', 'rejected'], ['to-
 taskRoutes.delete('/tasks/:id', async (c) => {
   const id = idOf(c.req.param('id'))
   if (id === null) return c.json({ error: 'Bad id.' }, 400)
-  await c.env.DB.prepare('DELETE FROM tasks WHERE id = ?').bind(id).run()
+  // Its subtasks move up a level rather than disappearing with it.
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE tasks SET parent_id = (SELECT parent_id FROM tasks WHERE id = ?), version = version + 1 WHERE parent_id = ?').bind(id, id),
+    c.env.DB.prepare('DELETE FROM tasks WHERE id = ?').bind(id),
+  ])
   return c.json({ ok: true })
 })

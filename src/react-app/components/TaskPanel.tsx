@@ -1,6 +1,7 @@
 // Add or edit a task, from any task view (list, Gantt, Home, a room or a trip).
 import { useMemo, useState } from 'react'
 import { STATUS_LABEL, TASK_CATEGORIES, type Task, type TaskStatus } from '../../shared/types'
+import { levelOf, MAX_LEVELS, orderTree, parentProblem } from '../../shared/tree'
 import { api } from '../lib/api'
 import { confirmDialog } from '../lib/confirm'
 import { money } from '../lib/format'
@@ -9,9 +10,9 @@ import { Icon } from './Icon'
 import { Photos } from './Photos'
 import { Button, EditedBy, Field, Panel, PeoplePicker, Pill } from './ui'
 
-type Form = Pick<Task, 'title' | 'notes' | 'status' | 'category' | 'priority' | 'area_id' | 'trip_id' | 'start_date' | 'due_date' | 'duration_days' | 'owners' | 'depends_on' | 'contacts'>
+type Form = Pick<Task, 'title' | 'notes' | 'status' | 'category' | 'priority' | 'area_id' | 'trip_id' | 'parent_id' | 'start_date' | 'due_date' | 'duration_days' | 'owners' | 'depends_on' | 'contacts'>
 
-const blank: Form = { title: '', notes: '', status: 'todo', category: 'Other', priority: null, area_id: null, trip_id: null, start_date: null, due_date: null, duration_days: 1, owners: [], depends_on: [], contacts: [] }
+const blank: Form = { title: '', notes: '', status: 'todo', category: 'Other', priority: null, area_id: null, trip_id: null, parent_id: null, start_date: null, due_date: null, duration_days: 1, owners: [], depends_on: [], contacts: [] }
 
 export function TaskPanel() {
   const { openTask, editTask, newTaskDefaults } = useApp()
@@ -23,6 +24,10 @@ export function TaskPanel() {
   const close = () => editTask(null)
   const costs = task ? data.costs.filter((c) => c.task_id === task.id) : []
   const others = useMemo(() => data.tasks.filter((t) => t.id !== task?.id && t.state !== 'rejected'), [data.tasks, task])
+  // Tasks this one could sit under without a loop or going past three levels.
+  const parents = useMemo(() => others.filter((t) => !parentProblem(task?.id ?? null, t.id, data.tasks)), [others, task, data.tasks])
+  const kids = task ? data.tasks.filter((t) => t.parent_id === task.id && t.state !== 'rejected') : []
+  const canHaveKids = !!task && levelOf(task.id, data.tasks) < MAX_LEVELS
 
   if (openTask !== 'new' && !task) return null
 
@@ -47,7 +52,8 @@ export function TaskPanel() {
     close()
   }
   const remove = async () => {
-    if (!task || !(await confirmDialog(`Delete "${task.title}"? This can't be undone.`, { confirmLabel: 'Delete', danger: true }))) return
+    const note = kids.length ? ` Its ${kids.length} subtask${kids.length === 1 ? '' : 's'} will move up a level.` : ''
+    if (!task || !(await confirmDialog(`Delete "${task.title}"? This can't be undone.${note}`, { confirmLabel: 'Delete', danger: true }))) return
     await save(() => api.del(`/tasks/${task.id}`))
     close()
   }
@@ -85,6 +91,14 @@ export function TaskPanel() {
       {task?.state === 'rejected' && <p className="rounded-lg bg-line/60 px-3 py-2 text-sm text-muted">Rejected. It is kept here in case you change your mind.</p>}
       <Field label="Task">
         <input className="field text-lg font-semibold" value={form.title} onChange={(e) => set('title', e.target.value)} autoFocus={!task} />
+      </Field>
+      <Field label="Part of">
+        <select className="field" value={form.parent_id ?? ''} onChange={(e) => set('parent_id', e.target.value ? Number(e.target.value) : null)}>
+          <option value="">Nothing (a top-level task)</option>
+          {orderTree(parents).map(({ task: t, level }) => (
+            <option key={t.id} value={t.id}>{'\u2003'.repeat(level - 1)}{t.title}</option>
+          ))}
+        </select>
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Status">
@@ -134,6 +148,33 @@ export function TaskPanel() {
             <option value="nice">Nice to have</option>
           </select>
         </Field>
+      )}
+      {task && (canHaveKids || kids.length > 0) && (
+        <section className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="section-label">Subtasks</span>
+            {canHaveKids && (
+              <Button size="sm" onClick={() => editTask('new', { parent_id: task.id, category: task.category, area_id: task.area_id, trip_id: task.trip_id })}>
+                <Icon name="plus" className="size-4" /> Add subtask
+              </Button>
+            )}
+          </div>
+          {kids.length ? (
+            <ul className="divide-y divide-line rounded-lg border border-line">
+              {kids.map((k) => (
+                <li key={k.id}>
+                  <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-accent-soft" onClick={() => editTask(k.id)}>
+                    {k.status === 'done' ? <Icon name="check" className="size-4 text-ok" /> : <Icon name="sub" className="size-4 text-muted" />}
+                    <span className={`flex-1 ${k.status === 'done' ? 'text-muted line-through' : ''}`}>{k.title}</span>
+                    {k.state === 'draft' && <Pill tone="warn">Draft</Pill>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="empty">No subtasks. Break this task into steps if it helps; on the Gantt it then spans them.</p>
+          )}
+        </section>
       )}
       <Field label="Waits for (must finish first)">
         <MultiSelect options={others.map((t) => ({ id: t.id, label: t.title }))} value={form.depends_on} onChange={(v) => set('depends_on', v)} placeholder="Add a task this one waits for…" />

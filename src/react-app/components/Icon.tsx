@@ -19,6 +19,7 @@ const PATHS = {
   trash: 'M5 7h14M10 11v6M14 11v6M7 7l1 13h8l1-13M9 7V4h6v3',
   chevron: 'M9 6l6 6-6 6',
   warn: 'M12 4 2 20h20zM12 10v4M12 17v.01',
+  sub: 'M7 4v8a3 3 0 0 0 3 3h9M16 12l3 3-3 3',
 } as const
 
 export type IconName = keyof typeof PATHS

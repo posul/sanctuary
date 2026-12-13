@@ -2,7 +2,15 @@
 import type { Task } from '../../shared/types'
 import { loadTask } from './load'
 import { insertStmt, now, updateStmt } from './rows'
+import { parentProblem } from '../../shared/tree'
 import { clean } from './validate'
+
+/** Checks a new parent against the depth limit and loops. */
+async function checkParent(db: D1Database, taskId: number | null, parentId: unknown): Promise<string | null> {
+  if (parentId == null) return null
+  const all = (await db.prepare('SELECT id, parent_id FROM tasks').all<{ id: number; parent_id: number | null }>()).results
+  return parentProblem(taskId, parentId as number, all)
+}
 
 export interface TaskRelations { owners?: unknown; depends_on?: unknown; contacts?: unknown }
 
@@ -38,6 +46,8 @@ export async function createTask(
 ): Promise<{ task: Task } | { error: string }> {
   const v = clean('tasks', input, true)
   if (!v.ok) return { error: v.error }
+  const parentErr = await checkParent(db, null, v.data.parent_id)
+  if (parentErr) return { error: parentErr }
   const extra: Record<string, unknown> = { state: opts.state, source: opts.source }
   if (opts.state === 'active') Object.assign(extra, { accepted_by: editorId, accepted_at: now() })
   const row = await insertStmt(db, 'tasks', v.data, editorId, extra).first<{ id: number }>()
@@ -58,6 +68,10 @@ export async function updateTask(
   if (!v.ok) return { error: v.error }
   const before = await loadTask(db, id)
   if (!before) return { error: 'Not found.', status: 404 }
+  if ('parent_id' in v.data && v.data.parent_id !== before.parent_id) {
+    const parentErr = await checkParent(db, id, v.data.parent_id)
+    if (parentErr) return { error: parentErr }
+  }
   const data = { ...v.data }
   if (data.status === 'done' && before.status !== 'done') Object.assign(data, { done_by: editorId, done_at: now() })
   if (data.status && data.status !== 'done' && before.status === 'done') Object.assign(data, { done_by: null, done_at: null })

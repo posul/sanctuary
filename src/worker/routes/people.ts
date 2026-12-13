@@ -60,3 +60,40 @@ peopleRoutes.patch('/admin/people/:id', async (c) => {
   await c.env.DB.prepare(`UPDATE people SET ${sets.join(', ')} WHERE id = ? AND id <> 0`).bind(...binds, id).run()
   return c.json({ ok: true })
 })
+
+// Delete someone added by mistake. Refused for yourself, for the last admin who can sign in, and for
+// anyone who paid a cost (that history matters for tax; switch them off instead). Their ownerships,
+// trip places and agreements go; "created/changed by" stamps that named them become blank.
+const STAMPS: [string, string[]][] = [
+  ['areas', ['created_by', 'last_edited_by']],
+  ['trips', ['created_by', 'last_edited_by']],
+  ['contacts', ['owner_id', 'created_by', 'last_edited_by']],
+  ['tasks', ['created_by', 'last_edited_by', 'accepted_by', 'done_by']],
+  ['costs', ['created_by', 'last_edited_by']],
+  ['photos', ['created_by', 'last_edited_by']],
+  ['decisions', ['created_by', 'last_edited_by']],
+  ['doc_links', ['created_by', 'last_edited_by']],
+  ['mcp_writes', ['connected_by']],
+]
+
+peopleRoutes.delete('/admin/people/:id', async (c) => {
+  const id = idOf(c.req.param('id'))
+  if (!id) return c.json({ error: 'Bad id.' }, 400)
+  if (id === c.get('personId')) return c.json({ error: "You can't delete yourself." }, 400)
+  const db = c.env.DB
+  const p = await db.prepare('SELECT id, name, is_admin, active FROM people WHERE id = ? AND id <> 0').bind(id).first<{ name: string; is_admin: number; active: number }>()
+  if (!p) return c.json({ error: 'Not found.' }, 404)
+  const admins = (await db.prepare('SELECT COUNT(*) AS n FROM people WHERE is_admin = 1 AND active = 1 AND id <> 0 AND id <> ?').bind(id).first<{ n: number }>())!.n
+  if (admins === 0) return c.json({ error: `${p.name} is the only admin who can sign in. Make someone else an admin first.` }, 400)
+  const paid = (await db.prepare('SELECT COUNT(*) AS n FROM costs WHERE paid_by = ?').bind(id).first<{ n: number }>())!.n
+  if (paid) return c.json({ error: `${p.name} paid ${paid} cost${paid === 1 ? '' : 's'}, which must stay on record. Switch them off instead.` }, 400)
+  await db.batch([
+    db.prepare('DELETE FROM task_owners WHERE person_id = ?').bind(id),
+    db.prepare('DELETE FROM trip_people WHERE person_id = ?').bind(id),
+    db.prepare('DELETE FROM decision_agreements WHERE person_id = ?').bind(id),
+    ...STAMPS.flatMap(([table, cols]) => cols.map((col) => db.prepare(`UPDATE ${table} SET ${col} = NULL WHERE ${col} = ?`).bind(id))),
+    db.prepare('UPDATE project SET last_edited_by = NULL WHERE last_edited_by = ?').bind(id),
+    db.prepare('DELETE FROM people WHERE id = ?').bind(id),
+  ])
+  return c.json({ ok: true })
+})

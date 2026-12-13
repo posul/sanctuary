@@ -1,7 +1,8 @@
 // Claude connector tools. Read tools are always listed; write tools only for connections allowed to
 // change things (server.ts). Every write goes through the same db helpers as the app and is logged.
 import { todayIso } from '../../shared/today'
-import { lastFinish, schedule } from '../../shared/schedule'
+import { lastFinish } from '../../shared/schedule'
+import { scheduleTree } from '../../shared/tree'
 import { REPAID_LABEL, STATUS_LABEL, TASK_CATEGORIES, TAX_CATEGORIES, CLAUDE_ID, type Task } from '../../shared/types'
 import { loadAll, loadTask, loadTasks } from '../db/load'
 import { insertStmt, getRow } from '../db/rows'
@@ -49,6 +50,7 @@ function taskView(t: Task, names: Map<number, string>) {
     due_date: t.due_date,
     duration_days: t.duration_days,
     depends_on: t.depends_on,
+    parent_id: t.parent_id,
     area_id: t.area_id,
     trip_id: t.trip_id,
     notes: t.notes,
@@ -70,7 +72,7 @@ export const READ_TOOLS: ToolDef[] = [
       const today = todayIso()
       const active = all.tasks.filter((t) => t.state === 'active')
       const open = active.filter((t) => t.status !== 'done')
-      const sch = schedule(active.map((t) => ({ ...t, done: t.status === 'done' })), { today, target: all.project.target_date })
+      const sch = scheduleTree(active.map((t) => ({ ...t, done: t.status === 'done' })), { today, target: all.project.target_date })
       const soon = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10)
       const unreimbursed = all.costs.filter((c) => c.repaid_by !== 'shared' && !c.reimbursed_on)
       return {
@@ -121,13 +123,13 @@ export const READ_TOOLS: ToolDef[] = [
     inputSchema: obj({}),
     run: async (_a, ctx) => {
       const [tasks, project] = await Promise.all([loadTasks(ctx.db, "state = 'active'"), ctx.db.prepare('SELECT target_date, outcome FROM project WHERE id = 1').first<{ target_date: string | null; outcome: string }>()])
-      const sch = schedule(tasks.map((t) => ({ ...t, done: t.status === 'done' })), { today: todayIso(), target: project?.target_date })
+      const sch = scheduleTree(tasks.map((t) => ({ ...t, done: t.status === 'done' })), { today: todayIso(), target: project?.target_date })
       return {
         planned_end: lastFinish(sch),
         target_date: project?.target_date ?? null,
         outcome: project?.outcome ?? 'undecided',
         dependency_loops: sch.cycle,
-        tasks: tasks.map((t) => ({ id: t.id, title: t.title, status: STATUS_LABEL[t.status], depends_on: t.depends_on, ...sch.tasks.get(t.id) })),
+        tasks: tasks.map((t) => ({ id: t.id, title: t.title, status: STATUS_LABEL[t.status], depends_on: t.depends_on, parent_id: t.parent_id, has_subtasks: sch.summaries.has(t.id), ...sch.tasks.get(t.id) })),
       }
     },
   },
@@ -217,6 +219,7 @@ const taskInput = {
   duration_days: int('Estimated days of work (default 1)'),
   area_id: int('Room or place id (list_house)'),
   trip_id: int('Trip id (list_trips)'),
+  parent_id: int('Id of the task this is a subtask of (tasks nest at most 3 levels). A task with subtasks spans them on the Gantt.'),
   owners: ids('Person ids (get_overview)'),
   depends_on: ids('Ids of tasks that must finish first'),
 }

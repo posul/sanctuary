@@ -1,5 +1,5 @@
 import { addDays } from '../../shared/dates'
-import { schedule } from '../../shared/schedule'
+import { scheduleTree } from '../../shared/tree'
 import { OUTCOME_LABEL, REPAID_LABEL, TARGET_LABEL } from '../../shared/types'
 import { Icon } from '../components/Icon'
 import { TaskList } from '../components/TaskRow'
@@ -19,7 +19,7 @@ export function Home() {
   const mine = open.filter((t) => t.owners.includes(me.id) && (!t.due_date || t.due_date <= soon)).sort((a, b) => (a.due_date ?? '9').localeCompare(b.due_date ?? '9'))
   const overdue = open.filter((t) => t.due_date && t.due_date < today)
   const nextTrip = data.trips.find((t) => t.end_date >= today)
-  const sch = schedule(active.map((t) => ({ ...t, done: t.status === 'done' })), { today, target: data.project.target_date })
+  const sch = scheduleTree(active.map((t) => ({ ...t, done: t.status === 'done' })), { today, target: data.project.target_date })
   const late = data.project.target_date && sch.end && sch.end >= data.project.target_date
   const owed = data.costs.filter((c) => c.repaid_by !== 'shared' && c.repaid_by !== 'not_set' && !c.reimbursed_on)
   const since = me.previous_visit_at
