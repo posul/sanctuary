@@ -17,19 +17,24 @@ photoRoutes.post('/photos', async (c) => {
   if (!TYPES.includes(file.type)) return c.json({ error: 'Only photos and PDFs can be added.' }, 400)
   if (file.size > MAX_BYTES) return c.json({ error: 'That file is over 20 MB.' }, 400)
   const fields: Record<string, unknown> = {}
-  for (const k of ['note', 'area_id', 'task_id', 'cost_id', 'decision_id']) {
+  for (const k of ['note', 'area_id', 'task_id', 'cost_id', 'decision_id', 'item_id']) {
     const v = form.get(k)
     if (typeof v === 'string' && v !== '') fields[k] = v
   }
   const v = clean('photos', fields)
   if (!v.ok) return c.json({ error: v.error }, 400)
+  // A photo of an item also belongs to the item's room, so it shows there too.
+  if (v.data.item_id != null && v.data.area_id == null) {
+    const item = await c.env.DB.prepare('SELECT area_id FROM items WHERE id = ?').bind(v.data.item_id).first<{ area_id: number }>()
+    if (item) v.data.area_id = item.area_id
+  }
   const key = `photos/${crypto.randomUUID()}`
   await c.env.FILES.put(key, file.stream(), { httpMetadata: { contentType: file.type } })
   const me = c.get('personId')
   const row = await c.env.DB.prepare(
-    'INSERT INTO photos (r2_key, content_type, size, note, area_id, task_id, cost_id, decision_id, created_by, last_edited_by, last_edited_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
+    'INSERT INTO photos (r2_key, content_type, size, note, area_id, task_id, cost_id, decision_id, item_id, created_by, last_edited_by, last_edited_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
   )
-    .bind(key, file.type, file.size, v.data.note ?? null, v.data.area_id ?? null, v.data.task_id ?? null, v.data.cost_id ?? null, v.data.decision_id ?? null, me, me, now())
+    .bind(key, file.type, file.size, v.data.note ?? null, v.data.area_id ?? null, v.data.task_id ?? null, v.data.cost_id ?? null, v.data.decision_id ?? null, v.data.item_id ?? null, me, me, now())
     .first<{ id: number }>()
   return c.json({ id: row!.id }, 201)
 })

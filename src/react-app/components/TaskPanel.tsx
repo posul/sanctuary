@@ -67,7 +67,6 @@ export function TaskPanel() {
         <>
           <Button variant="primary" onClick={() => state('accept')} disabled={busy}>Accept</Button>
           <Button onClick={() => submit()} disabled={busy}>Save draft</Button>
-          <Button variant="danger" onClick={() => state('reject')} disabled={busy}>Reject</Button>
         </>
       ) : task.state === 'rejected' ? (
         <Button onClick={() => state('to-draft')}>Back to drafts</Button>
@@ -75,7 +74,7 @@ export function TaskPanel() {
         <Button variant="primary" onClick={() => submit()} disabled={busy}>Save</Button>
       )}
       <span className="flex-1" />
-      <Button variant="quiet" onClick={remove}>Delete</Button>
+      <Button variant={task.state === 'draft' ? 'danger' : 'quiet'} onClick={remove}>Delete</Button>
     </>
   ) : (
     <>
@@ -88,7 +87,7 @@ export function TaskPanel() {
     <Panel title={task ? (task.state === 'draft' ? 'Review draft' : 'Task') : 'New task'} onClose={close} footer={footer}>
       {task?.state === 'draft' && (
         <p className="rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">
-          Draft{task.source === 'claude' ? ' from Claude' : task.source === 'tracker' ? ' from the old tracker' : task.source === 'checklist' ? ' from the NSW standards checklist' : ''}. Check it, then Accept to put it on the plan.
+          Draft{task.source === 'claude' ? ' from Claude' : task.source === 'tracker' ? ' from the old tracker' : task.source === 'checklist' ? ' from the NSW standards checklist' : ''}. Check it, then Accept to put it on the plan, or Delete it.
         </p>
       )}
       {task?.state === 'rejected' && <p className="rounded-lg bg-line/60 px-3 py-2 text-sm text-muted">Rejected. It is kept here in case you change your mind.</p>}

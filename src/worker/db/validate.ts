@@ -1,13 +1,13 @@
 // One place that checks what may be written to each table. Routes and Claude's write tools both use it.
 import { isIsoDate } from '../../shared/dates'
-import { AREA_STATUS_LABEL, DECISION_STATUS_LABEL, CONTACT_ROLES, DOC_KINDS, REPAID_LABEL, STATUS_LABEL, TASK_CATEGORIES, TAX_CATEGORIES } from '../../shared/types'
+import { ITEM_OUTCOME_LABEL, AREA_STATUS_LABEL, DECISION_STATUS_LABEL, CONTACT_ROLES, DOC_KINDS, REPAID_LABEL, STATUS_LABEL, TASK_CATEGORIES, TAX_CATEGORIES } from '../../shared/types'
 
 type Kind =
   | { t: 'text'; max: number; required?: boolean }
   | { t: 'date'; required?: boolean }
   | { t: 'int'; min?: number; max?: number; required?: boolean }
   | { t: 'enum'; values: readonly string[]; nullable?: boolean }
-  | { t: 'ref' }
+  | { t: 'ref'; required?: boolean }
   | { t: 'url' }
 
 const text = (max = 2000, required = false): Kind => ({ t: 'text', max, required })
@@ -64,7 +64,16 @@ export const SCHEMAS: Record<string, Record<string, Kind>> = {
   },
   decisions: { title: text(200, true), detail: text(8000), status: { t: 'enum', values: Object.keys(DECISION_STATUS_LABEL) }, decided_on: date() },
   doc_links: { title: text(200, true), kind: { t: 'enum', values: DOC_KINDS }, url: { t: 'url' }, notes: text(2000) },
-  photos: { note: text(2000), area_id: { t: 'ref' }, task_id: { t: 'ref' }, cost_id: { t: 'ref' }, decision_id: { t: 'ref' } },
+  items: {
+    area_id: { t: 'ref', required: true },
+    name: text(200, true),
+    outcome: { t: 'enum', values: Object.keys(ITEM_OUTCOME_LABEL) },
+    taker_id: { t: 'ref' },
+    done: { t: 'int', min: 0, max: 1 },
+    notes: text(4000),
+    sort_order: { t: 'int' },
+  },
+  photos: { note: text(2000), area_id: { t: 'ref' }, task_id: { t: 'ref' }, cost_id: { t: 'ref' }, decision_id: { t: 'ref' }, item_id: { t: 'ref' } },
   project: { name: text(120, true), address: text(200, true), target_date: date(), outcome: { t: 'enum', values: ['undecided', 'sale', 'rent'] }, notes: text(4000) },
 }
 
@@ -110,7 +119,10 @@ export function clean(table: string, input: Record<string, unknown>, creating = 
         if (typeof v !== 'string' || !kind.values.includes(v)) return { ok: false, error: `${field} must be one of: ${kind.values.join(', ')}.` }
         break
       case 'ref':
-        if (v === null) break
+        if (v === null) {
+          if (kind.required) return { ok: false, error: `${field} is required.` }
+          break
+        }
         if (typeof v === 'string' && /^\d+$/.test(v)) v = Number(v)
         if (typeof v !== 'number' || !Number.isInteger(v) || v < 0) return { ok: false, error: `${field} must be an id.` }
         break

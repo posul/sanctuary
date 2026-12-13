@@ -9,7 +9,7 @@ import { NONE, save, useApp } from '../store/app'
 import { Icon } from './Icon'
 import { Button, EditedBy, Field } from './ui'
 
-interface Where { areaId?: number | null; taskId?: number | null; costId?: number | null; decisionId?: number | null }
+interface Where { areaId?: number | null; taskId?: number | null; costId?: number | null; decisionId?: number | null; itemId?: number | null }
 
 const isPdf = (type: string) => type === 'application/pdf'
 
@@ -63,6 +63,7 @@ function Adder({ where, onClose }: { where: Where; onClose: () => void }) {
       if (taskId) body.append('task_id', String(taskId))
       if (where.costId) body.append('cost_id', String(where.costId))
       if (where.decisionId) body.append('decision_id', String(where.decisionId))
+      if (where.itemId) body.append('item_id', String(where.itemId))
       const ok = await save(() => api.post('/photos', body))
       if (ok === null) break
     }
@@ -199,6 +200,14 @@ function Viewer({ photo, list, onClose, onMove }: { photo: Photo; list: Photo[];
             {data.areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </Field>
+        {photo.area_id != null && data.items.some((it) => it.area_id === photo.area_id) && (
+          <Field label="Item">
+            <select className="field" value={photo.item_id ?? ''} onChange={(e) => patch({ item_id: e.target.value ? Number(e.target.value) : null })}>
+              <option value="">None</option>
+              {data.items.filter((it) => it.area_id === photo.area_id).map((it) => <option key={it.id} value={it.id}>{it.name}</option>)}
+            </select>
+          </Field>
+        )}
         <Field label="Task">
           <select className="field" value={photo.task_id ?? ''} onChange={(e) => patch({ task_id: e.target.value ? Number(e.target.value) : null })}>
             <option value="">None</option>
@@ -243,11 +252,11 @@ export function PhotoGrid({ photos, size = 'md' }: { photos: Photo[]; size?: 'sm
 }
 
 /** Strip + Add button for one place in the app. */
-export function Photos({ areaId, taskId, costId, decisionId, title = 'Photos and files', addLabel = 'Add files', empty = 'No photos or files yet.' }: Where & { title?: string; addLabel?: string; empty?: string }) {
+export function Photos({ areaId, taskId, costId, decisionId, itemId, title = 'Photos and files', addLabel = 'Add files', empty = 'No photos or files yet.' }: Where & { title?: string; addLabel?: string; empty?: string }) {
   const photos = useApp((s) => s.data?.photos ?? NONE)
   const [adding, setAdding] = useState(false)
   const mine = photos.filter(
-    (p) => (areaId != null && p.area_id === areaId) || (taskId != null && p.task_id === taskId) || (costId != null && p.cost_id === costId) || (decisionId != null && p.decision_id === decisionId),
+    (p) => (areaId != null && p.area_id === areaId) || (taskId != null && p.task_id === taskId) || (costId != null && p.cost_id === costId) || (decisionId != null && p.decision_id === decisionId) || (itemId != null && p.item_id === itemId),
   )
   return (
     <section className="space-y-2">
@@ -256,7 +265,7 @@ export function Photos({ areaId, taskId, costId, decisionId, title = 'Photos and
         <Button size="sm" onClick={() => setAdding(true)}><Icon name="camera" className="size-4" /> {addLabel}</Button>
       </div>
       {mine.length ? <PhotoGrid photos={mine} /> : <p className="empty">{empty}</p>}
-      {adding && <Adder where={{ areaId, taskId, costId, decisionId }} onClose={() => setAdding(false)} />}
+      {adding && <Adder where={{ areaId, taskId, costId, decisionId, itemId }} onClose={() => setAdding(false)} />}
     </section>
   )
 }

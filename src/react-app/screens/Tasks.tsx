@@ -48,7 +48,7 @@ export function Tasks() {
     ['review', 'To review', drafts.length],
     ['active', 'Active', active.length],
     ['done', 'Done', done.length],
-    ['rejected', 'Rejected', rejected.length],
+    ...(rejected.length ? [['rejected', 'Rejected', rejected.length] as [Tab, string, number]] : []),
   ]
 
   return (
@@ -75,7 +75,7 @@ export function Tasks() {
       </div>
       {tab === 'review' && (
         <div className="card">
-          <p className="border-b border-line px-3 py-2 text-sm text-muted">Open a draft's details to check it, set owners and dates, then Accept or Reject. Tasks you add here start as drafts.</p>
+          <p className="border-b border-line px-3 py-2 text-sm text-muted">Open a draft's details to check it, set owners and dates, then Accept or Delete. Tasks you add here start as drafts.</p>
           <TaskList tasks={drafts} empty="No drafts waiting." manage draft addRow />
         </div>
       )}

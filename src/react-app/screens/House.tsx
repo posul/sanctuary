@@ -7,6 +7,7 @@ import { Icon } from '../components/Icon'
 import { photoUrl } from '../lib/api'
 import { Photos } from '../components/Photos'
 import { TaskList } from '../components/TaskRow'
+import { ItemsOverview, RoomItems } from '../components/Items'
 import { Button, Field, PageTitle, Pill } from '../components/ui'
 import { api } from '../lib/api'
 import { save, useApp } from '../store/app'
@@ -25,7 +26,7 @@ export function House() {
     <div className="space-y-5">
       <PageTitle
         title="House"
-        sub="Every room and place: what happens to its contents, where it is up to, and photos."
+        sub="Every room and place: what happens to its contents, the special items that need attention, where it is up to, and photos."
         actions={<Button variant="primary" onClick={() => setAdding(true)}><Icon name="plus" className="size-4" /> Add room or place</Button>}
       />
       {(['room', 'place'] as const).map((kind) => (
@@ -36,6 +37,7 @@ export function House() {
           </div>
         </section>
       ))}
+      <ItemsOverview />
       {adding && <AreaEditor area={null} onClose={() => setAdding(false)} />}
     </div>
   )
@@ -45,12 +47,13 @@ function AreaCard({ area, onOpen }: { area: Area; onOpen: () => void }) {
   const data = useApp((s) => s.data!)
   const photo = data.photos.find((p) => p.area_id === area.id && p.content_type.startsWith('image/'))
   const open = data.tasks.filter((t) => t.area_id === area.id && t.state === 'active' && t.status !== 'done').length
+  const items = data.items.filter((i) => i.area_id === area.id && !i.done).length
   return (
     <button onClick={onOpen} className="card flex gap-3 overflow-hidden p-3 text-left hover:border-accent">
       {photo ? <img src={photoUrl(photo.id)} alt="" className="size-16 shrink-0 rounded-lg object-cover" loading="lazy" /> : <span className="grid size-16 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent"><Icon name="house" /></span>}
       <span className="min-w-0 flex-1 space-y-1">
         <span className="block font-semibold">{area.name}</span>
-        <span className="flex flex-wrap gap-1"><Pill tone={tone(area.status)}>{AREA_STATUS_LABEL[area.status]}</Pill>{open > 0 && <Pill>{open} open task{open === 1 ? '' : 's'}</Pill>}</span>
+        <span className="flex flex-wrap gap-1"><Pill tone={tone(area.status)}>{AREA_STATUS_LABEL[area.status]}</Pill>{open > 0 && <Pill>{open} open task{open === 1 ? '' : 's'}</Pill>}{items > 0 && <Pill>{items} item{items === 1 ? '' : 's'} to deal with</Pill>}</span>
         {area.decision && <span className="block truncate text-note text-muted">{area.decision}</span>}
       </span>
     </button>
@@ -80,6 +83,7 @@ function AreaDetail({ area }: { area: Area }) {
             {area.decision ? <p className="whitespace-pre-wrap">{area.decision}</p> : <p className="empty">Not decided yet, for example "Dump all but the photo albums".</p>}
             {area.notes && (<><h2 className="section-label pt-2">Notes</h2><p className="whitespace-pre-wrap">{area.notes}</p></>)}
           </section>
+          <RoomItems areaId={area.id} />
           <section className="card">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
               <h2 className="text-lg font-semibold">Tasks and repairs</h2>

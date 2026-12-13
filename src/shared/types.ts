@@ -84,6 +84,22 @@ export interface Area extends Stamps {
   sort_order: number
 }
 
+export type ItemOutcome = 'undecided' | 'keep' | 'sell' | 'donate' | 'dump' | 'family'
+export const ITEM_OUTCOME_LABEL: Record<ItemOutcome, string> = { undecided: 'Not decided', keep: 'Keep', sell: 'Sell', donate: 'Donate', dump: 'Dump', family: 'Family takes' }
+
+/** A special item in a room or place that needs attention (not an inventory). */
+export interface Item extends Stamps {
+  id: number
+  area_id: number
+  name: string
+  outcome: ItemOutcome
+  /** Who in the family takes it, when the outcome is family. */
+  taker_id: number | null
+  done: number
+  notes: string | null
+  sort_order: number
+}
+
 export interface Trip extends Stamps {
   id: number
   title: string
@@ -162,6 +178,7 @@ export interface Photo {
   task_id: number | null
   cost_id: number | null
   decision_id: number | null
+  item_id: number | null
   created_by: number | null
   created_at: string
   last_edited_by: number | null
@@ -208,6 +225,7 @@ export interface Bootstrap {
   photos: Photo[]
   decisions: Decision[]
   links: DocLink[]
+  items: Item[]
   /** Who connected Claude for its latest change to each record (from mcp_writes). */
   claude_via: { type: string; id: number; by: number | null }[]
 }
@@ -220,7 +238,8 @@ export const COST_FIELDS = ['title', 'amount_cents', 'date', 'paid_by', 'repaid_
 export const CONTACT_FIELDS = ['name', 'kind', 'company_id', 'organisation', 'role', 'phone', 'email', 'website', 'notes', 'owner_id'] as const
 export const DECISION_FIELDS = ['title', 'detail', 'status', 'decided_on'] as const
 export const LINK_FIELDS = ['title', 'kind', 'url', 'notes'] as const
-export const PHOTO_FIELDS = ['note', 'area_id', 'task_id', 'cost_id', 'decision_id'] as const
+export const PHOTO_FIELDS = ['note', 'area_id', 'task_id', 'cost_id', 'decision_id', 'item_id'] as const
+export const ITEM_FIELDS = ['area_id', 'name', 'outcome', 'taker_id', 'done', 'notes', 'sort_order'] as const
 
 /** A sign-in name: a short name (paul) or an email address. Always stored lowercase. */
 export const isUsername = (u: string) => u.length <= 100 && /^(?:[a-z0-9._-]{2,32}|[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})$/.test(u)

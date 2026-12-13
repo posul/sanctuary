@@ -138,12 +138,13 @@ export const READ_TOOLS: ToolDef[] = [
   {
     name: 'list_house',
     title: 'Rooms and places',
-    description: 'Each room or place with its clear-out decision, status, notes, photo count and open repair tasks.',
+    description: 'Each room or place with its clear-out decision, status, notes, special items (what happens to each: keep, sell, donate, dump or a family member takes it), photo count and open repair tasks.',
     inputSchema: obj({}),
     run: async (_a, ctx) => {
       const all = await loadAll(ctx.db)
       return all.areas.map((a) => ({
         ...a,
+        items: all.items.filter((i) => i.area_id === a.id).map((i) => ({ id: i.id, name: i.name, outcome: i.outcome, taker: all.people.find((p) => p.id === i.taker_id)?.name ?? null, done: !!i.done, notes: i.notes })),
         photos: all.photos.filter((p) => p.area_id === a.id).map((p) => ({ id: p.id, note: p.note })),
         open_tasks: all.tasks.filter((t) => t.area_id === a.id && t.state === 'active' && t.status !== 'done').map((t) => ({ id: t.id, title: t.title, category: t.category })),
       }))

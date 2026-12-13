@@ -1,5 +1,5 @@
 // Reads that assemble the shapes in shared/types.ts (tasks with owners, links and contacts, etc.).
-import type { Area, Contact, Cost, Decision, DocLink, Person, Photo, Project, Task, Trip } from '../../shared/types'
+import type { Area, Contact, Cost, Decision, DocLink, Item, Person, Photo, Project, Task, Trip } from '../../shared/types'
 
 const PEOPLE_COLS = 'id, name, username, email, is_admin, active, colour'
 
@@ -51,13 +51,14 @@ export async function loadDecisions(db: D1Database): Promise<Decision[]> {
 }
 
 export async function loadAll(db: D1Database) {
-  const [project, areas, costs, contacts, photos, links] = await db.batch([
+  const [project, areas, costs, contacts, photos, links, items] = await db.batch([
     db.prepare('SELECT * FROM project WHERE id = 1'),
     db.prepare('SELECT * FROM areas ORDER BY sort_order, name'),
     db.prepare('SELECT * FROM costs ORDER BY date DESC, id DESC'),
     db.prepare('SELECT * FROM contacts ORDER BY name'),
-    db.prepare('SELECT id, content_type, size, note, area_id, task_id, cost_id, decision_id, created_by, created_at, last_edited_by, last_edited_at FROM photos ORDER BY created_at DESC'),
+    db.prepare('SELECT id, content_type, size, note, area_id, task_id, cost_id, decision_id, item_id, created_by, created_at, last_edited_by, last_edited_at FROM photos ORDER BY created_at DESC'),
     db.prepare('SELECT * FROM doc_links ORDER BY kind, title'),
+    db.prepare('SELECT * FROM items ORDER BY area_id, sort_order, id'),
   ])
   const [people, tasks, trips, decisions] = await Promise.all([loadPeople(db), loadTasks(db), loadTrips(db), loadDecisions(db)])
   return {
@@ -71,5 +72,6 @@ export async function loadAll(db: D1Database) {
     photos: photos.results as unknown as Photo[],
     decisions,
     links: links.results as unknown as DocLink[],
+    items: items.results as unknown as Item[],
   }
 }

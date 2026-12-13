@@ -66,6 +66,7 @@ peopleRoutes.patch('/admin/people/:id', async (c) => {
 // trip places and agreements go; "created/changed by" stamps that named them become blank.
 const STAMPS: [string, string[]][] = [
   ['areas', ['created_by', 'last_edited_by']],
+  ['items', ['taker_id', 'created_by', 'last_edited_by']],
   ['trips', ['created_by', 'last_edited_by']],
   ['contacts', ['owner_id', 'created_by', 'last_edited_by']],
   ['tasks', ['created_by', 'last_edited_by', 'accepted_by', 'done_by']],

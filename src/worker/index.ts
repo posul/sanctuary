@@ -44,6 +44,7 @@ signedIn.route('/', crudRoutes('areas', '/areas'))
 signedIn.route('/', crudRoutes('costs', '/costs'))
 signedIn.route('/', crudRoutes('contacts', '/contacts', { check: contactRules, after: syncCompanyName, beforeDelete: releasePeople }))
 signedIn.route('/', crudRoutes('decisions', '/decisions'))
+signedIn.route('/', crudRoutes('items', '/items'))
 signedIn.route('/', crudRoutes('doc_links', '/links'))
 api.route('/', signedIn)
 
