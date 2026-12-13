@@ -53,7 +53,7 @@ export function Tasks() {
 
   return (
     <div>
-      <PageTitle title="Tasks" sub="Drafts are reviewed before they count. Repairs are tasks in the Repairs category." actions={<Button variant="primary" onClick={() => editTask('new')}><Icon name="plus" className="size-4" /> Add task</Button>} />
+      <PageTitle title="Tasks" sub="Drafts are reviewed before they count. Click a title to rename it; the buttons beside a task add one below or under it, move it in or out a level, or open its details. Tasks nest three levels deep, and you can drag one onto another." actions={<Button variant="primary" onClick={() => editTask('new')}><Icon name="plus" className="size-4" /> Add task</Button>} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="flex rounded-lg border border-line bg-surface p-0.5">
           {tabs.map(([k, label, n]) => (
@@ -75,8 +75,8 @@ export function Tasks() {
       </div>
       {tab === 'review' && (
         <div className="card">
-          <p className="border-b border-line px-3 py-2 text-sm text-muted">Open a draft to check it, set owners and dates, then Accept or Reject.</p>
-          <TaskList tasks={drafts} empty="No drafts waiting." />
+          <p className="border-b border-line px-3 py-2 text-sm text-muted">Open a draft's details to check it, set owners and dates, then Accept or Reject. Tasks you add here start as drafts.</p>
+          <TaskList tasks={drafts} empty="No drafts waiting." manage draft addRow />
         </div>
       )}
       {tab === 'active' && (
@@ -84,10 +84,10 @@ export function Tasks() {
           {groups().map(([label, list]) => (
             <section key={label} className="card">
               {label && <h2 className="border-b border-line px-3 py-2 text-lg font-semibold">{label}</h2>}
-              <TaskList tasks={list} empty="No active tasks." showCategory={groupBy !== 'category'} />
+              <TaskList tasks={list} empty="No active tasks." showCategory={groupBy !== 'category'} manage addRow={groupBy === 'due'} />
             </section>
           ))}
-          {!active.length && <p className="empty">No active tasks. Accept some drafts or add one.</p>}
+          {!active.length && groupBy !== 'due' && <p className="empty">No active tasks. Accept some drafts or add one.</p>}
         </div>
       )}
       {tab === 'done' && <div className="card"><TaskList tasks={done} empty="Nothing done yet." /></div>}

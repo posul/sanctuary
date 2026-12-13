@@ -20,6 +20,11 @@ const PATHS = {
   chevron: 'M9 6l6 6-6 6',
   warn: 'M12 4 2 20h20zM12 10v4M12 17v.01',
   sub: 'M7 4v8a3 3 0 0 0 3 3h9M16 12l3 3-3 3',
+  indent: 'M4 6h16M11 12h9M4 18h16M4 9.5l3 2.5-3 2.5',
+  outdent: 'M4 6h16M11 12h9M4 18h16M7 9.5 4 12l3 2.5',
+  addBelow: 'M4 6h16M4 11h9M17 13v7M13.5 16.5h7',
+  addSub: 'M5 4v6a3 3 0 0 0 3 3h3M17 10v8M13 14h8',
+  details: 'M4 5h16v14H4zM14 5v14M16.5 9h1.5M16.5 12h1.5',
 } as const
 
 export type IconName = keyof typeof PATHS

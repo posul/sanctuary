@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { IconName } from './components/Icon'
 import { Icon } from './components/Icon'
 import { TaskPanel } from './components/TaskPanel'
+import { BuildTag, UpdatePrompt } from './components/UpdatePrompt'
 import { ConfirmHost, Toast } from './components/ui'
 import { Admin } from './screens/Admin'
 import { Contacts } from './screens/Contacts'
@@ -67,7 +68,10 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <p className="mt-auto px-3 text-note text-muted">{data.me.name}</p>
+        <div className="mt-auto space-y-0.5 px-3">
+          <p className="text-note text-muted">{data.me.name}</p>
+          <BuildTag className="block" />
+        </div>
       </aside>
 
       <main className="mx-auto w-full max-w-6xl px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28 desk:px-8 desk:py-8">
@@ -102,6 +106,7 @@ export default function App() {
       )}
 
       {openTask !== null && <TaskPanel key={openTask} />}
+      <UpdatePrompt pageKey={`${page}/${useApp.getState().pageArg ?? ''}`} />
       <ConfirmHost />
       <Toast />
     </div>

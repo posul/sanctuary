@@ -47,3 +47,25 @@ h1, h2, h3 { @apply font-display; }
 .card { @apply rounded-xl border border-line bg-surface; }
 .empty { @apply text-sm italic text-muted; }
 .link { @apply text-accent underline-offset-2 hover:underline; }
+
+/* Dark(ish) theme: the same sage palette at night. Chosen in Settings (lib/theme.ts). */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #161b17;
+  --color-surface: #1e2520;
+  --color-field: #252d27;
+  --color-line: #36423a;
+  --color-ink: #e3e8df;
+  --color-muted: #9ba895;
+  --color-accent: #8db487;
+  --color-on-accent: #13200f;
+  --color-accent-soft: #2a392b;
+  --color-warn: #d8b25b;
+  --color-warn-soft: #3a3220;
+  --color-danger: #cf6767;
+  --color-danger-soft: #3d2526;
+  --color-ok: #8bc498;
+  --color-ok-soft: #213326;
+  --color-trip: #6fa3c8;
+  --color-trip-soft: #1f3040;
+}

@@ -2,7 +2,10 @@ import { useState } from 'react'
 import type { Outcome } from '../../shared/types'
 import { OUTCOME_LABEL } from '../../shared/types'
 import { Button, Field, PageTitle } from '../components/ui'
+import { BuildTag } from '../components/UpdatePrompt'
 import { api } from '../lib/api'
+import { checkForUpdate } from '../lib/appUpdate'
+import { getTheme, setTheme, THEME_LABEL, type Theme } from '../lib/theme'
 
 import { save, useApp } from '../store/app'
 
@@ -12,6 +15,14 @@ export function Settings() {
   const p = data.project
   const [proj, setProj] = useState({ name: p.name, address: p.address, target_date: p.target_date ?? '', outcome: p.outcome, notes: p.notes ?? '' })
   const [pw, setPw] = useState({ current: '', next: '', again: '' })
+  const [theme, setThemeState] = useState<Theme>(getTheme)
+  const [checking, setChecking] = useState(false)
+  const checkUpdate = async () => {
+    setChecking(true)
+    const r = await checkForUpdate().catch(() => 'current' as const)
+    setChecking(false)
+    if (r === 'current') say('You have the latest version.')
+  }
   const changed = proj.name !== p.name || proj.address !== p.address || proj.target_date !== (p.target_date ?? '') || proj.outcome !== p.outcome || proj.notes !== (p.notes ?? '')
 
   const saveProject = async () => {
@@ -75,7 +86,21 @@ export function Settings() {
 
       <section className="card space-y-3 p-4">
         <h2 className="text-lg font-semibold">This device</h2>
-        <p className="text-sm text-muted">Version {__BUILD_ID__} ({__BUILD_SHA__}){__APP_ENV__ !== 'production' ? ` · ${__APP_ENV__}` : ''}..</p>
+        <div className="space-y-2">
+          <span className="section-label block">Theme</span>
+          <div className="flex flex-wrap gap-1.5">
+            {(Object.keys(THEME_LABEL) as Theme[]).map((t) => (
+              <button key={t} onClick={() => { setTheme(t); setThemeState(t) }} className={`rounded-full border px-3 py-1 text-sm ${theme === t ? 'border-accent bg-accent-soft font-semibold text-accent' : 'border-line bg-field text-muted'}`}>
+                {THEME_LABEL[t]}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <BuildTag className="text-sm" />
+          {__APP_ENV__ !== 'production' && <span>({__APP_ENV__})</span>}
+          <Button size="sm" onClick={() => void checkUpdate()} disabled={checking}>{checking ? 'Checking…' : 'Check for updates'}</Button>
+        </div>
         <Button onClick={() => void signOut()}>Sign out</Button>
       </section>
     </div>

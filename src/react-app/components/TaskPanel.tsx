@@ -10,9 +10,9 @@ import { Icon } from './Icon'
 import { Photos } from './Photos'
 import { Button, EditedBy, Field, Panel, PeoplePicker, Pill } from './ui'
 
-type Form = Pick<Task, 'title' | 'notes' | 'status' | 'category' | 'priority' | 'area_id' | 'trip_id' | 'parent_id' | 'start_date' | 'due_date' | 'duration_days' | 'owners' | 'depends_on' | 'contacts'>
+type Form = Pick<Task, 'title' | 'notes' | 'status' | 'category' | 'priority' | 'area_id' | 'trip_id' | 'parent_id' | 'milestone' | 'start_date' | 'due_date' | 'duration_days' | 'owners' | 'depends_on' | 'contacts'>
 
-const blank: Form = { title: '', notes: '', status: 'todo', category: 'Other', priority: null, area_id: null, trip_id: null, parent_id: null, start_date: null, due_date: null, duration_days: 1, owners: [], depends_on: [], contacts: [] }
+const blank: Form = { title: '', notes: '', status: 'todo', category: 'Other', priority: null, area_id: null, trip_id: null, parent_id: null, milestone: 0, start_date: null, due_date: null, duration_days: 1, owners: [], depends_on: [], contacts: [] }
 
 export function TaskPanel() {
   const { openTask, editTask, newTaskDefaults } = useApp()
@@ -115,17 +115,27 @@ export function TaskPanel() {
       <Field label="Owners">
         <PeoplePicker value={form.owners} onChange={(v) => set('owners', v)} />
       </Field>
-      <div className="grid grid-cols-3 gap-3">
-        <Field label="Start">
-          <input type="date" className="field" value={form.start_date ?? ''} onChange={(e) => set('start_date', e.target.value || null)} />
+      {form.milestone ? (
+        <Field label="Date">
+          <input type="date" className="field max-w-xs" value={form.due_date ?? ''} onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value || null, start_date: e.target.value || null, duration_days: 1 }))} />
         </Field>
-        <Field label="Due">
-          <input type="date" className="field" value={form.due_date ?? ''} onChange={(e) => set('due_date', e.target.value || null)} />
-        </Field>
-        <Field label="Days of work">
-          <input type="number" min={1} max={365} className="field" value={form.duration_days} onChange={(e) => set('duration_days', Math.max(1, Number(e.target.value) || 1))} />
-        </Field>
-      </div>
+      ) : (
+        <div className="grid grid-cols-3 gap-3">
+          <Field label="Start">
+            <input type="date" className="field" value={form.start_date ?? ''} onChange={(e) => set('start_date', e.target.value || null)} />
+          </Field>
+          <Field label="Due">
+            <input type="date" className="field" value={form.due_date ?? ''} onChange={(e) => set('due_date', e.target.value || null)} />
+          </Field>
+          <Field label="Days of work">
+            <input type="number" min={1} max={365} className="field" value={form.duration_days} onChange={(e) => set('duration_days', Math.max(1, Number(e.target.value) || 1))} />
+          </Field>
+        </div>
+      )}
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={!!form.milestone} onChange={(e) => setForm((f) => ({ ...f, milestone: e.target.checked ? 1 : 0, ...(e.target.checked ? { start_date: f.due_date, duration_days: 1 } : {}) }))} />
+        Milestone: a moment, such as "Listed" or "Keys handed over", shown as a diamond
+      </label>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Room or place">
           <select className="field" value={form.area_id ?? ''} onChange={(e) => set('area_id', e.target.value ? Number(e.target.value) : null)}>

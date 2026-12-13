@@ -106,6 +106,8 @@ export interface Task extends Stamps {
   trip_id: number | null
   /** The task this is part of (subtasks nest up to three levels; shared/tree.ts). */
   parent_id: number | null
+  /** 1 = a moment (diamond on the Gantt at its due date), not a span of work. */
+  milestone: number
   start_date: string | null
   due_date: string | null
   duration_days: number
@@ -198,7 +200,7 @@ export interface Bootstrap {
 }
 
 /** Fields each PATCH may change. The Worker checks against these; the app's forms send only these. */
-export const TASK_FIELDS = ['title', 'notes', 'status', 'category', 'priority', 'area_id', 'trip_id', 'parent_id', 'start_date', 'due_date', 'duration_days'] as const
+export const TASK_FIELDS = ['title', 'notes', 'status', 'category', 'priority', 'area_id', 'trip_id', 'parent_id', 'milestone', 'start_date', 'due_date', 'duration_days'] as const
 export const AREA_FIELDS = ['name', 'kind', 'decision', 'status', 'notes', 'sort_order'] as const
 export const TRIP_FIELDS = ['title', 'start_date', 'end_date', 'purpose', 'report'] as const
 export const COST_FIELDS = ['title', 'amount_cents', 'date', 'paid_by', 'repaid_by', 'reimbursed_on', 'tax_category', 'task_id', 'trip_id', 'notes'] as const

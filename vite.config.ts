@@ -20,6 +20,15 @@ const part = (type: string) => {
   return type === 'hour' && v === '24' ? '00' : v
 }
 const BUILD_ID = `${part('year')}${part('month')}${part('day')}_${part('hour')}${part('minute')}`
+const BUILD_TIME = new Intl.DateTimeFormat('en-AU', {
+  timeZone: 'Australia/Sydney',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZoneName: 'short',
+}).format(new Date())
 const BUILD_SHA = (() => {
   const fromCi = process.env.GITHUB_SHA?.slice(0, 7)
   if (fromCi) return fromCi
@@ -34,6 +43,7 @@ export default defineConfig({
   define: {
     __BUILD_ID__: JSON.stringify(BUILD_ID),
     __BUILD_SHA__: JSON.stringify(BUILD_SHA),
+    __BUILD_TIME__: JSON.stringify(BUILD_TIME),
     __APP_ENV__: JSON.stringify(process.env.VITE_APP_ENV ?? 'production'),
   },
   plugins: [
@@ -50,8 +60,8 @@ export default defineConfig({
         description: 'Getting 3 Sanctuary Place ready to sell or rent',
         start_url: '/',
         display: 'standalone',
-        background_color: '#f5efe7',
-        theme_color: '#f5efe7',
+        background_color: '#f1f2ec',
+        theme_color: '#f1f2ec',
         icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' }],
       },
       workbox: {

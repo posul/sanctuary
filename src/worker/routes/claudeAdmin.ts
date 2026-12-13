@@ -29,7 +29,7 @@ claudeAdminRoutes.delete('/admin/claude/:grantId', async (c) => {
 })
 
 const TABLES: Record<string, string> = { task: 'tasks', cost: 'costs', contact: 'contacts', decision: 'decisions' }
-const TASK_RESTORE = ['title', 'notes', 'status', 'category', 'priority', 'area_id', 'trip_id', 'parent_id', 'start_date', 'due_date', 'duration_days']
+const TASK_RESTORE = ['title', 'notes', 'status', 'category', 'priority', 'area_id', 'trip_id', 'parent_id', 'milestone', 'start_date', 'due_date', 'duration_days']
 
 // Undo: an add is deleted; a task update has its earlier fields, owners and dependencies put back.
 claudeAdminRoutes.post('/admin/claude/writes/:id/undo', async (c) => {

@@ -23,6 +23,7 @@ export const SCHEMAS: Record<string, Record<string, Kind>> = {
     area_id: { t: 'ref' },
     trip_id: { t: 'ref' },
     parent_id: { t: 'ref' },
+    milestone: { t: 'int', min: 0, max: 1 },
     start_date: date(),
     due_date: date(),
     duration_days: { t: 'int', min: 1, max: 365 },
