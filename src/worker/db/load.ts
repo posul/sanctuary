@@ -46,7 +46,7 @@ export async function loadTrips(db: D1Database): Promise<Trip[]> {
 }
 
 export async function loadDecisions(db: D1Database): Promise<Decision[]> {
-  const rows = await db.prepare('SELECT * FROM decisions ORDER BY decided_on DESC, id DESC').all<Decision>()
+  const rows = await db.prepare('SELECT * FROM decisions ORDER BY COALESCE(decided_on, substr(created_at, 1, 10)) DESC, id DESC').all<Decision>()
   return rows.results
 }
 

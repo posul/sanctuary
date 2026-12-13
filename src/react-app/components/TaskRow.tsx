@@ -10,6 +10,7 @@ import { STATUS_LABEL } from '../../shared/types'
 import { api } from '../lib/api'
 import { fmtShort, todayIso } from '../lib/format'
 import { NONE, save, useApp } from '../store/app'
+import { LEVEL_SHADE } from '../lib/levels'
 import { Icon } from './Icon'
 import { Owners, Pill } from './ui'
 
@@ -50,7 +51,7 @@ export function TaskRow({ task, showCategory = true, level = 1, inList = true, m
       {showCategory && <Pill>{task.category}</Pill>}
       {area && <Pill>{area.name.replace(/ \(.*\)$/, '')}</Pill>}
       {trip && <Pill tone="trip">{trip.title}</Pill>}
-      {task.status !== 'todo' && <Pill tone={task.status === 'done' ? 'ok' : 'accent'}>{STATUS_LABEL[task.status]}</Pill>}
+      {task.status !== 'todo' && <Pill tone={task.status === 'done' ? 'ok' : task.status === 'blocked' ? 'danger' : 'accent'}>{STATUS_LABEL[task.status]}</Pill>}
       {task.due_date && <span className={`text-note ${overdue ? 'font-semibold text-danger' : 'text-muted'}`}>{overdue ? 'Overdue ' : 'Due '}{fmtShort(task.due_date)}</span>}
       <Owners ids={task.owners} />
     </>
@@ -58,7 +59,7 @@ export function TaskRow({ task, showCategory = true, level = 1, inList = true, m
   const tool = 'rounded p-1 text-muted hover:bg-accent-soft hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent'
   return (
     <li
-      className={`group flex items-stretch ${over ? 'bg-accent-soft ring-2 ring-accent ring-inset' : ''}`}
+      className={`group flex items-stretch ${over ? 'bg-accent-soft ring-2 ring-accent ring-inset' : inList ? (LEVEL_SHADE[level] ?? '') : ''}`}
       draggable={!!manage && !editing}
       onDragStart={(e) => {
         if (!manage) return
@@ -156,7 +157,7 @@ function TitleInput({ initial, onDone }: { initial: string; onDone: (title: stri
 function NewRow({ level, onAdd, onClose }: { level: number; onAdd: (title: string) => Promise<void>; onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   return (
-    <li className="flex items-center py-1.5 pr-3" style={{ paddingLeft: `${0.75 + (level - 1) * 1.5 - 0.5}rem` }}>
+    <li className={`flex items-center py-1.5 pr-3 ${LEVEL_SHADE[level] ?? ''}`} style={{ paddingLeft: `${0.75 + (level - 1) * 1.5 - 0.5}rem` }}>
       <span className="flex w-6 shrink-0 justify-center"><Icon name="plus" className="size-4 text-muted" /></span>
       <input
         autoFocus

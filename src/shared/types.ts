@@ -28,7 +28,7 @@ export const CONTACT_ROLES = ['Agent', 'Trade', 'Charity', 'Council', 'Utility',
 export const DOC_KINDS = ['Property', 'Insurance', 'Rates', 'Compliance', 'Agent', 'Contract', 'Other'] as const
 
 export type TaskState = 'draft' | 'active' | 'rejected'
-export type TaskStatus = 'todo' | 'in_progress' | 'waiting' | 'done'
+export type TaskStatus = 'todo' | 'in_progress' | 'waiting' | 'blocked' | 'done'
 export type AreaStatus = 'not_started' | 'sorted' | 'cleared' | 'cleaned'
 export type Outcome = 'undecided' | 'sale' | 'rent'
 export const OUTCOME_LABEL: Record<Outcome, string> = { undecided: 'Not decided yet', sale: 'Sell', rent: 'Rent' }
@@ -36,7 +36,7 @@ export const OUTCOME_LABEL: Record<Outcome, string> = { undecided: 'Not decided 
 export const TARGET_LABEL: Record<Outcome, string> = { undecided: 'ready by', sale: 'listing', rent: 'lease start' }
 export type RepaidBy = 'not_set' | 'mum_estate' | 'future_rent' | 'shared'
 
-export const STATUS_LABEL: Record<TaskStatus, string> = { todo: 'To do', in_progress: 'In progress', waiting: 'Waiting', done: 'Done' }
+export const STATUS_LABEL: Record<TaskStatus, string> = { todo: 'To do', in_progress: 'In progress', waiting: 'Waiting', blocked: 'Blocked', done: 'Done' }
 export const AREA_STATUS_LABEL: Record<AreaStatus, string> = { not_started: 'Not started', sorted: 'Sorted', cleared: 'Cleared', cleaned: 'Cleaned' }
 export const REPAID_LABEL: Record<RepaidBy, string> = {
   not_set: 'Not decided',
@@ -166,8 +166,13 @@ export interface Decision extends Stamps {
   id: number
   title: string
   detail: string | null
-  decided_on: string
+  status: DecisionStatus
+  /** When it was agreed or rejected. */
+  decided_on: string | null
 }
+
+export type DecisionStatus = 'draft' | 'proposed' | 'agreed' | 'rejected'
+export const DECISION_STATUS_LABEL: Record<DecisionStatus, string> = { draft: 'Draft', proposed: 'Proposed', agreed: 'Agreed', rejected: 'Rejected' }
 
 export interface DocLink extends Stamps {
   id: number
@@ -205,7 +210,7 @@ export const AREA_FIELDS = ['name', 'kind', 'decision', 'status', 'notes', 'sort
 export const TRIP_FIELDS = ['title', 'start_date', 'end_date', 'purpose', 'report'] as const
 export const COST_FIELDS = ['title', 'amount_cents', 'date', 'paid_by', 'repaid_by', 'reimbursed_on', 'tax_category', 'task_id', 'trip_id', 'notes'] as const
 export const CONTACT_FIELDS = ['name', 'organisation', 'role', 'phone', 'email', 'website', 'notes', 'owner_id'] as const
-export const DECISION_FIELDS = ['title', 'detail', 'decided_on'] as const
+export const DECISION_FIELDS = ['title', 'detail', 'status', 'decided_on'] as const
 export const LINK_FIELDS = ['title', 'kind', 'url', 'notes'] as const
 export const PHOTO_FIELDS = ['note', 'area_id', 'task_id', 'cost_id', 'decision_id'] as const
 

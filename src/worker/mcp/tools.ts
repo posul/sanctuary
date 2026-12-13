@@ -3,7 +3,7 @@
 import { todayIso } from '../../shared/today'
 import { lastFinish } from '../../shared/schedule'
 import { scheduleTree } from '../../shared/tree'
-import { REPAID_LABEL, STATUS_LABEL, TASK_CATEGORIES, TAX_CATEGORIES, CLAUDE_ID, type Task } from '../../shared/types'
+import { DECISION_STATUS_LABEL, REPAID_LABEL, STATUS_LABEL, TASK_CATEGORIES, TAX_CATEGORIES, CLAUDE_ID, type Task } from '../../shared/types'
 import { loadAll, loadTask, loadTasks } from '../db/load'
 import { insertStmt, getRow } from '../db/rows'
 import { createTask, updateTask } from '../db/tasks'
@@ -248,7 +248,7 @@ export const WRITE_TOOLS: ToolDef[] = [
   {
     name: 'update_task',
     title: 'Update a task',
-    description: 'Change a task’s details, owners, dates or dependencies, or its status (todo, in_progress, waiting, done). Pass the version from list_tasks so someone else’s edit is not overwritten. Claude cannot accept or reject drafts.',
+    description: 'Change a task’s details, owners, dates or dependencies, or its status (todo, in_progress, waiting, blocked, done). Pass the version from list_tasks so someone else’s edit is not overwritten. Claude cannot accept or reject drafts.',
     write: true,
     inputSchema: obj({ id: int('Task id'), version: int('Version you last read'), status: { type: 'string', enum: Object.keys(STATUS_LABEL) }, ...taskInput }, ['id', 'version']),
     run: async (a, ctx) => {
@@ -309,17 +309,19 @@ export const WRITE_TOOLS: ToolDef[] = [
     },
   },
   {
-    name: 'record_decision',
-    title: 'Record an agreed decision',
-    description: 'Record a decision the family has ALREADY agreed (they agree by phone or text), only when the person tells you it was agreed. Decisions is a record, not a place to propose or vote: never add a suggestion here; suggest it in chat or as a draft task instead.',
+    name: 'add_decision',
+    title: 'Add a decision',
+    description: 'Add a decision. Status: draft (the default: an idea written down), proposed (put to the family), agreed or rejected. The family agrees by phone or text, so use agreed or rejected only when the person tells you that happened, with decided_on (YYYY-MM-DD).',
     write: true,
-    inputSchema: obj({ title: str('The decision'), detail: str('Details and reasons'), decided_on: str('The date it was agreed, YYYY-MM-DD') }, ['title', 'decided_on']),
+    inputSchema: obj({ title: str('The decision'), detail: str('Details and reasons'), status: { type: 'string', enum: Object.keys(DECISION_STATUS_LABEL) }, decided_on: str('The date it was agreed or rejected, YYYY-MM-DD') }, ['title']),
     run: async (a, ctx) => {
-      const v = clean('decisions', a, true)
+      const status = (a.status as string | undefined) ?? 'draft'
+      if ((status === 'agreed' || status === 'rejected') && !a.decided_on) return { error: 'Give decided_on for an agreed or rejected decision.' }
+      const v = clean('decisions', { ...a, status, decided_on: status === 'agreed' || status === 'rejected' ? a.decided_on : null }, true)
       if (!v.ok) return { error: v.error }
       const row = await insertStmt(ctx.db, 'decisions', v.data, CLAUDE_ID).first<{ id: number }>()
       const after = await getRow(ctx.db, 'decisions', row!.id)
-      await log(ctx, 'record_decision', 'decision', row!.id, null, after)
+      await log(ctx, 'add_decision', 'decision', row!.id, null, after)
       return after
     },
   },

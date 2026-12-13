@@ -14,6 +14,7 @@ import { api } from '../lib/api'
 import { confirmDialog } from '../lib/confirm'
 import { fmtDate, fmtShort, todayIso } from '../lib/format'
 import { save, useApp } from '../store/app'
+import { LANE_SHADE, LEVEL_SHADE } from '../lib/levels'
 
 const ROW = 34
 const HEAD = 44
@@ -31,8 +32,8 @@ type Row =
   | { kind: 'trip'; id: number; label: string; start: string; finish: string; people: number[] }
   | TaskRow
 
-/** Simple progress from status: done is all, in progress or waiting is half. */
-const progressOf = (t: Task) => (t.status === 'done' ? 1 : t.status === 'todo' ? 0 : 0.5)
+/** Simple progress from status: done is all, in progress or waiting is half, to do or blocked is none. */
+const progressOf = (t: Task) => (t.status === 'done' ? 1 : t.status === 'todo' || t.status === 'blocked' ? 0 : 0.5)
 
 type Drag =
   | { mode: 'move' | 'end'; id: number; x0: number; days: number; moved: boolean }
@@ -261,7 +262,7 @@ export function Gantt() {
               ) : (
                 <button
                   key={`${r.kind}${r.id}`}
-                  className={`flex w-full items-center gap-2 pr-3 text-left text-sm hover:bg-accent-soft ${r.kind === 'task' && r.summary ? 'font-semibold' : ''}`}
+                  className={`flex w-full items-center gap-2 pr-3 text-left text-sm hover:bg-accent-soft ${r.kind === 'task' ? `${LEVEL_SHADE[r.level] ?? ''} ${r.summary ? 'font-semibold' : ''}` : ''}`}
                   style={{ height: ROW, paddingLeft: `${0.75 + (r.kind === 'task' ? r.level - 1 : 0) * 1.1}rem` }}
                   onClick={() => (r.kind === 'task' ? editTask(r.id) : useApp.getState().go('trips', r.id))}
                   title={r.label}
@@ -316,7 +317,7 @@ export function Gantt() {
                 const lane = (
                   <div
                     key={`lane${r.kind}${r.id}`}
-                    className="absolute inset-x-0"
+                    className={`absolute inset-x-0 ${r.kind === 'task' ? (LANE_SHADE[r.level] ?? '') : ''}`}
                     style={{ top, height: ROW }}
                     onDoubleClick={(e) => {
                       const rect = e.currentTarget.getBoundingClientRect()

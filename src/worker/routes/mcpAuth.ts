@@ -45,7 +45,7 @@ function form(writes: boolean, nonce: string, client: string, error = '', userna
       <input type="hidden" name="nonce" value="${esc(nonce)}">
       <label for="u">Your username</label><input id="u" name="username" autocomplete="username" value="${esc(username)}" required>
       <label for="p">Your password</label><input id="p" name="password" type="password" autocomplete="current-password" required>
-      ${writes ? `<label class="check"><input type="checkbox" name="allow_write" value="1"${allow ? ' checked' : ''}><span>Allow changes: add draft tasks, update tasks, add costs, contacts and agreed decisions. All logged and undoable.</span></label>` : ''}
+      ${writes ? `<label class="check"><input type="checkbox" name="allow_write" value="1"${allow ? ' checked' : ''}><span>Allow changes: add draft tasks, update tasks, add costs, contacts and decisions. All logged and undoable.</span></label>` : ''}
       ${error ? `<p class="error">${esc(error)}</p>` : ''}
       <div class="row"><button name="action" value="allow" class="primary">Allow</button><button name="action" value="deny" formnovalidate>Cancel</button></div>
     </form>`)

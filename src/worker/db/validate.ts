@@ -1,6 +1,6 @@
 // One place that checks what may be written to each table. Routes and Claude's write tools both use it.
 import { isIsoDate } from '../../shared/dates'
-import { AREA_STATUS_LABEL, CONTACT_ROLES, DOC_KINDS, REPAID_LABEL, STATUS_LABEL, TASK_CATEGORIES, TAX_CATEGORIES } from '../../shared/types'
+import { AREA_STATUS_LABEL, DECISION_STATUS_LABEL, CONTACT_ROLES, DOC_KINDS, REPAID_LABEL, STATUS_LABEL, TASK_CATEGORIES, TAX_CATEGORIES } from '../../shared/types'
 
 type Kind =
   | { t: 'text'; max: number; required?: boolean }
@@ -59,7 +59,7 @@ export const SCHEMAS: Record<string, Record<string, Kind>> = {
     notes: text(4000),
     owner_id: { t: 'ref' },
   },
-  decisions: { title: text(200, true), detail: text(8000), decided_on: date(true) },
+  decisions: { title: text(200, true), detail: text(8000), status: { t: 'enum', values: Object.keys(DECISION_STATUS_LABEL) }, decided_on: date() },
   doc_links: { title: text(200, true), kind: { t: 'enum', values: DOC_KINDS }, url: { t: 'url' }, notes: text(2000) },
   photos: { note: text(2000), area_id: { t: 'ref' }, task_id: { t: 'ref' }, cost_id: { t: 'ref' }, decision_id: { t: 'ref' } },
   project: { name: text(120, true), address: text(200, true), target_date: date(), outcome: { t: 'enum', values: ['undecided', 'sale', 'rent'] }, notes: text(4000) },

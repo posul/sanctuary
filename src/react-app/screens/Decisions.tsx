@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { Decision, DocLink } from '../../shared/types'
-import { DOC_KINDS } from '../../shared/types'
+import type { Decision, DecisionStatus, DocLink } from '../../shared/types'
+import { DECISION_STATUS_LABEL, DOC_KINDS } from '../../shared/types'
 import { EditPanel } from '../components/Edit'
 import { orNull, useForm } from '../lib/form'
 import { Icon } from '../components/Icon'
@@ -10,19 +10,35 @@ import { useApp } from '../store/app'
 import { DateInput } from '../components/DateInput'
 import { PhotoGrid, Photos } from '../components/Photos'
 
+const STATUS_TONE = { draft: 'warn', proposed: 'accent', agreed: 'ok', rejected: 'muted' } as const
+
 export function Decisions() {
   const data = useApp((s) => s.data!)
   const [editing, setEditing] = useState<Decision | 'new' | null>(null)
   const [link, setLink] = useState<DocLink | 'new' | null>(null)
   const photos = data.photos
-  const decisions = [...data.decisions].sort((a, b) => b.decided_on.localeCompare(a.decided_on) || b.id - a.id)
+  const [show, setShow] = useState<DecisionStatus | 'all'>('all')
+  const when = (d: Decision) => d.decided_on ?? d.created_at.slice(0, 10)
+  const sorted = [...data.decisions].sort((a, b) => when(b).localeCompare(when(a)) || b.id - a.id)
+  const decisions = show === 'all' ? sorted : sorted.filter((d) => d.status === show)
+  const filters: [DecisionStatus | 'all', string, number][] = [
+    ['all', 'All', sorted.length],
+    ...(Object.keys(DECISION_STATUS_LABEL) as DecisionStatus[]).map((k) => [k, DECISION_STATUS_LABEL[k], sorted.filter((d) => d.status === k).length] as [DecisionStatus, string, number]),
+  ]
   return (
     <div className="space-y-6">
       <PageTitle
         title="Decisions"
-        sub="A record of what the three of you have agreed, so nobody has to remember. Agree by phone or text first, then add it here."
+        sub="What the three of you are deciding and have decided, so nobody has to remember. Agree by phone or text, then mark it Agreed here."
         actions={<Button variant="primary" onClick={() => setEditing('new')}><Icon name="plus" className="size-4" /> Add decision</Button>}
       />
+      <div className="flex w-fit flex-wrap rounded-lg border border-line bg-surface p-0.5">
+        {filters.map(([k, label, n]) => (
+          <button key={k} onClick={() => setShow(k)} className={`rounded-md px-3 py-1.5 text-sm ${show === k ? 'bg-accent-soft font-semibold text-accent' : 'text-muted'}`}>
+            {label} <span className="text-label">{n}</span>
+          </button>
+        ))}
+      </div>
       {decisions.length ? (
         <ul className="space-y-3">
           {decisions.map((d) => {
@@ -31,9 +47,15 @@ export function Decisions() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h3 className="font-semibold">{d.title}</h3>
-                    <p className="text-note text-muted">Agreed {fmtDate(d.decided_on)}{d.created_by === 0 ? ' · recorded by Claude' : ''}</p>
+                    <p className="text-note text-muted">
+                      {d.decided_on && (d.status === 'agreed' || d.status === 'rejected') ? `${DECISION_STATUS_LABEL[d.status]} ${fmtDate(d.decided_on)}` : `Added ${fmtDate(d.created_at.slice(0, 10))}`}
+                      {d.created_by === 0 ? ' · added by Claude' : ''}
+                    </p>
                   </div>
-                  <Button size="sm" variant="quiet" onClick={() => setEditing(d)}>Edit</Button>
+                  <span className="flex items-center gap-2">
+                    <Pill tone={STATUS_TONE[d.status]}>{DECISION_STATUS_LABEL[d.status]}</Pill>
+                    <Button size="sm" variant="quiet" onClick={() => setEditing(d)}>Edit</Button>
+                  </span>
                 </div>
                 {d.detail && <p className="whitespace-pre-wrap">{d.detail}</p>}
                 {(() => { const ev = photos.filter((p) => p.decision_id === d.id); return ev.length ? <PhotoGrid photos={ev} size="sm" /> : null })()}
@@ -41,7 +63,7 @@ export function Decisions() {
             )
           })}
         </ul>
-      ) : <p className="empty">No decisions yet.</p>}
+      ) : <p className="empty">{show === 'all' ? 'No decisions yet.' : `No ${DECISION_STATUS_LABEL[show].toLowerCase()} decisions.`}</p>}
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
@@ -73,19 +95,30 @@ export function Decisions() {
 }
 
 function DecisionEditor({ decision, onClose }: { decision: Decision | null; onClose: () => void }) {
-  const { form, set } = useForm({ title: decision?.title ?? '', detail: decision?.detail ?? '', decided_on: decision?.decided_on ?? todayIso() })
+  const { form, set, setForm } = useForm({ title: decision?.title ?? '', detail: decision?.detail ?? '', status: decision?.status ?? ('draft' as DecisionStatus), decided_on: decision?.decided_on ?? '' })
+  const dated = form.status === 'agreed' || form.status === 'rejected'
   return (
     <EditPanel
       title={decision ? `Edit ${decision.title}` : 'Add decision'}
       path="/decisions"
       record={decision}
-      valid={!!form.title.trim() && !!form.decided_on}
+      valid={!!form.title.trim() && (!dated || !!form.decided_on)}
       onClose={onClose}
-      body={() => ({ title: form.title.trim(), detail: orNull(form.detail), decided_on: form.decided_on })}
+      body={() => ({ title: form.title.trim(), detail: orNull(form.detail), status: form.status, decided_on: dated ? form.decided_on : null })}
     >
       <Field label="Decision"><input className="field" value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="Sell rather than rent" autoFocus /></Field>
       <Field label="Detail and reasons"><textarea className="field min-h-28" value={form.detail} onChange={(e) => set('detail', e.target.value)} /></Field>
-      <Field label="Agreed on"><DateInput value={form.decided_on} onChange={(v) => set('decided_on', v)} /></Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Status">
+          <select className="field" value={form.status} onChange={(e) => {
+            const status = e.target.value as DecisionStatus
+            setForm((f) => ({ ...f, status, decided_on: (status === 'agreed' || status === 'rejected') && !f.decided_on ? todayIso() : f.decided_on }))
+          }}>
+            {(Object.keys(DECISION_STATUS_LABEL) as DecisionStatus[]).map((k) => <option key={k} value={k}>{DECISION_STATUS_LABEL[k]}</option>)}
+          </select>
+        </Field>
+        {dated && <Field label={form.status === 'agreed' ? 'Agreed on' : 'Rejected on'}><DateInput value={form.decided_on} onChange={(v) => set('decided_on', v)} /></Field>}
+      </div>
       {decision
         ? <Photos decisionId={decision.id} title="Evidence" addLabel="Add photo or PDF" empty="No evidence yet. Add a screenshot of the text thread, an appraisal or a letter." />
         : <p className="text-note text-muted">Add evidence (a photo or PDF) after saving.</p>}

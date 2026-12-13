@@ -24,7 +24,7 @@ Cloudflare Worker (Hono) serving the API plus a React 19 + Vite + Tailwind v4 + 
 
 ## Claude connector (MCP)
 
-Same design as Tripper: `/mcp` needs an OAuth token; `/authorize` (`routes/mcpAuth.ts`) asks for the person's own Sanctuary username and password, plus "Allow changes". Read tools and write tools are in `mcp/tools.ts`. **Everything Claude adds is a draft task** for people to review (it may record a decision only when told it was already agreed); `update_task` needs the version. Every write is one D1 batch with an `mcp_writes` audit row; Admin → Claude lists connections, the change log and Undo. Claude edits as person id 0, a hidden inactive row; `loadPeople` skips it. `MCP_WRITES=on` in wrangler vars enables write tools.
+Same design as Tripper: `/mcp` needs an OAuth token; `/authorize` (`routes/mcpAuth.ts`) asks for the person's own Sanctuary username and password, plus "Allow changes". Read tools and write tools are in `mcp/tools.ts`. **Everything Claude adds is a draft** (task or decision) for people to review (a decision is Agreed only when the person says so); `update_task` needs the version. Every write is one D1 batch with an `mcp_writes` audit row; Admin → Claude lists connections, the change log and Undo. Claude edits as person id 0, a hidden inactive row; `loadPeople` skips it. `MCP_WRITES=on` in wrangler vars enables write tools.
 
 ## Commands
 
@@ -63,7 +63,8 @@ npm run deploy:dev / npm run deploy      # manual deploys (CI normally does this
 - **Tasks page is an outline (Paul, 13 Dec 2026)**: click a title to rename in place; row buttons add a task below or under (Enter keeps adding, Escape stops), indent/outdent, open details; drag onto another task to nest; "Add a task" at the bottom. Tasks added in To review are drafts. The side panel is for details only (`components/TaskRow.tsx`).
 - **Theme**: Light / Dark / System in Settings (`lib/theme.ts`, `[data-theme='dark']` tokens in index.css).
 - **Updates and version** as in Tripper: `components/UpdatePrompt.tsx` (prompt to refresh, `BuildTag`) and `lib/appUpdate.ts`; Settings has Version and Check for updates.
-- **Decisions are a record, not a way to agree (Paul, 13 Dec 2026)**: the family agrees by phone or text, then someone adds it with the date agreed (required). No agreement ticks, no proposed state (migration 0007 dropped `decision_agreements`).
+- **Decisions (Paul, 13 Dec 2026)**: status Draft / Proposed / Agreed / Rejected (migration 0009) with a filter at the top; agreement happens by phone or text, so no per-person agree ticks (`decision_agreements` dropped in 0007). `decided_on` is the date agreed or rejected. Evidence is photos/PDFs via `Photos decisionId`. Claude's `add_decision` defaults to draft.
+- **Task status** includes Blocked (migration 0010 rebuilt `tasks` for the CHECK, saving and restoring the rows that point at it: copy that pattern for any future rebuild). **Levels are shaded** with `lib/levels.ts` in the Tasks outline and the Gantt.
 - **Trips are added by people**; Claude may only suggest them.
 - **Rooms include places** (garden, garage, utilities). Clear-out is broad brush: one decision line per room, not an item inventory. Little selling.
 - **Costs**: anyone can pay; paid back from Mum's estate, held against the rent or sale proceeds (`future_rent` key), or shared. Tracked by Australian financial year with tax categories (a first guess, to check with the accountant: tax treatment differs between a sale and a rental). CSV export.
