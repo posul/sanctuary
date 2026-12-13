@@ -100,11 +100,13 @@ peopleRoutes.delete('/admin/people/:id', async (c) => {
   return c.json({ ok: true })
 })
 
-// A person's photo (admin only to change; anyone signed in can see it). Square JPEG made in the browser.
+// A person's photo: an admin can change anyone's, everyone their own; anyone signed in can see it.
+// A square JPEG made in the browser (AvatarCropper).
 const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp']
-peopleRoutes.post('/admin/people/:id/avatar', async (c) => {
+peopleRoutes.post('/people/:id/avatar', async (c) => {
   const id = idOf(c.req.param('id'))
   if (id === null || id === 0) return c.json({ error: 'Bad id.' }, 400)
+  if (id !== c.get('personId') && !c.get('isAdmin')) return c.json({ error: 'Only an admin can change someone else\'s photo.' }, 403)
   const file = (await c.req.formData()).get('file')
   if (!(file instanceof File) || !AVATAR_TYPES.includes(file.type)) return c.json({ error: 'Choose a photo (JPEG, PNG or WebP).' }, 400)
   if (file.size > 2_000_000) return c.json({ error: 'That photo is over 2 MB.' }, 400)
@@ -117,9 +119,10 @@ peopleRoutes.post('/admin/people/:id/avatar', async (c) => {
   return c.json({ ok: true })
 })
 
-peopleRoutes.delete('/admin/people/:id/avatar', async (c) => {
+peopleRoutes.delete('/people/:id/avatar', async (c) => {
   const id = idOf(c.req.param('id'))
   if (id === null) return c.json({ error: 'Bad id.' }, 400)
+  if (id !== c.get('personId') && !c.get('isAdmin')) return c.json({ error: 'Only an admin can change someone else\'s photo.' }, 403)
   const old = await c.env.DB.prepare('SELECT avatar_key FROM people WHERE id = ?').bind(id).first<{ avatar_key: string | null }>()
   await c.env.DB.prepare('UPDATE people SET avatar_key = NULL, avatar_at = NULL WHERE id = ?').bind(id).run()
   if (old?.avatar_key) await c.env.FILES.delete(old.avatar_key)

@@ -9,6 +9,7 @@ import { getTheme, setTheme, THEME_LABEL, type Theme } from '../lib/theme'
 
 import { save, useApp } from '../store/app'
 import { DateInput } from '../components/DateInput'
+import { AvatarPicker } from '../components/AvatarPicker'
 
 export function Settings() {
   const data = useApp((s) => s.data!)
@@ -64,6 +65,10 @@ export function Settings() {
         <Button variant="primary" disabled={!changed || !proj.name.trim() || !proj.address.trim()} onClick={() => void saveProject()}>Save</Button>
       </section>
 
+      <section className="card space-y-3 p-4">
+        <h2 className="text-lg font-semibold">Your photo</h2>
+        <AvatarPicker person={data.me} self />
+      </section>
       <section className="card space-y-4 p-4">
         <h2 className="text-lg font-semibold">Your password</h2>
         <p className="text-sm text-muted">Signed in as <strong>{data.me.username}</strong>. At least 12 characters; a short sentence works well.</p>

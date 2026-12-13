@@ -70,7 +70,7 @@ export default function App() {
           ))}
         </nav>
         <div className="mt-auto space-y-0.5 px-3">
-          <p className="flex items-center gap-2 text-note text-muted"><Avatar person={data.people.find((p) => p.id === data.me.id)} />{data.me.name}</p>
+          <button className="flex items-center gap-2 rounded text-note text-muted hover:text-ink" onClick={() => useApp.getState().go('settings')} title="Your photo, password and theme"><Avatar person={data.people.find((p) => p.id === data.me.id)} />{data.me.name}</button>
           <BuildTag className="block" />
         </div>
       </aside>

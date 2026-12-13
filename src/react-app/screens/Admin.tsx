@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Person } from '../../shared/types'
 import { isUsername } from '../../shared/types'
+import { AvatarPicker } from '../components/AvatarPicker'
 import { Avatar, Button, Field, PageTitle, Panel, Pill } from '../components/ui'
 import { api } from '../lib/api'
 import { confirmDialog } from '../lib/confirm'
@@ -73,47 +74,6 @@ function PersonEditor({ person, onClose }: { person: Person | null; onClose: () 
       <label className="flex items-center gap-2"><input type="checkbox" checked={f.is_admin} disabled={self} onChange={(e) => setF({ ...f, is_admin: e.target.checked })} /> Admin (can add people and manage Claude)</label>
       {person && <label className="flex items-center gap-2"><input type="checkbox" checked={f.active} disabled={self} onChange={(e) => setF({ ...f, active: e.target.checked })} /> Can sign in</label>}
     </Panel>
-  )
-}
-
-/** A square photo for the person, made in the browser (256px JPEG) so it stays small. */
-async function squareJpeg(file: File): Promise<Blob> {
-  const bmp = await createImageBitmap(file)
-  const side = Math.min(bmp.width, bmp.height)
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 256
-  canvas.getContext('2d')!.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 256, 256)
-  return await new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('Could not read that photo.'))), 'image/jpeg', 0.88))
-}
-
-function AvatarPicker({ person }: { person: Person }) {
-  const live = useApp((s) => s.data?.people.find((p) => p.id === person.id)) ?? person
-  const input = useRef<HTMLInputElement>(null)
-  const [busy, setBusy] = useState(false)
-  const choose = async (file: File | undefined) => {
-    if (!file) return
-    setBusy(true)
-    try {
-      const body = new FormData()
-      body.append('file', await squareJpeg(file), 'avatar.jpg')
-      await save(() => api.post(`/admin/people/${person.id}/avatar`, body))
-    } catch (e) {
-      useApp.getState().say((e as Error).message)
-    }
-    setBusy(false)
-    if (input.current) input.current.value = ''
-  }
-  const remove = async () => {
-    if (!(await confirmDialog(`Remove ${person.name}'s photo?`, { confirmLabel: 'Remove', danger: true }))) return
-    await save(() => api.del(`/admin/people/${person.id}/avatar`))
-  }
-  return (
-    <div className="flex items-center gap-3">
-      <Avatar person={live} size="lg" />
-      <input ref={input} type="file" accept="image/*" hidden onChange={(e) => void choose(e.target.files?.[0])} />
-      <Button size="sm" onClick={() => input.current?.click()} disabled={busy}>{busy ? 'Saving…' : live.avatar_at ? 'Change photo' : 'Add photo'}</Button>
-      {live.avatar_at && <Button size="sm" variant="quiet" onClick={() => void remove()} disabled={busy}>Remove</Button>}
-    </div>
   )
 }
 
