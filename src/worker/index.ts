@@ -7,6 +7,7 @@ import { handleMcpRequest, type McpProps } from './mcp/server'
 import { authRoutes } from './routes/auth'
 import { claudeAdminRoutes } from './routes/claudeAdmin'
 import { crudRoutes } from './routes/crud'
+import { contactRules, releasePeople, syncCompanyName } from './db/contacts'
 import { extraRoutes } from './routes/extras'
 import { mcpAuthRoutes } from './routes/mcpAuth'
 import { peopleRoutes } from './routes/people'
@@ -41,7 +42,7 @@ signedIn.route('/', peopleRoutes)
 signedIn.route('/', claudeAdminRoutes)
 signedIn.route('/', crudRoutes('areas', '/areas'))
 signedIn.route('/', crudRoutes('costs', '/costs'))
-signedIn.route('/', crudRoutes('contacts', '/contacts'))
+signedIn.route('/', crudRoutes('contacts', '/contacts', { check: contactRules, after: syncCompanyName, beforeDelete: releasePeople }))
 signedIn.route('/', crudRoutes('decisions', '/decisions'))
 signedIn.route('/', crudRoutes('doc_links', '/links'))
 api.route('/', signedIn)

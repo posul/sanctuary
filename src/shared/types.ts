@@ -132,12 +132,18 @@ export interface Cost extends Stamps {
   tax_category: string
   task_id: number | null
   trip_id: number | null
+  /** Who was paid: a company or a person in Contacts. */
+  contact_id: number | null
   notes: string | null
 }
 
 export interface Contact extends Stamps {
   id: number
   name: string
+  /** A company holds people; a person may belong to one (company_id). */
+  kind: 'company' | 'person'
+  company_id: number | null
+  /** Copy of the company's name, kept for search. */
   organisation: string | null
   role: string | null
   phone: string | null
@@ -210,8 +216,8 @@ export interface Bootstrap {
 export const TASK_FIELDS = ['title', 'notes', 'status', 'category', 'priority', 'area_id', 'trip_id', 'parent_id', 'milestone', 'start_date', 'due_date', 'duration_days'] as const
 export const AREA_FIELDS = ['name', 'kind', 'decision', 'status', 'notes', 'sort_order'] as const
 export const TRIP_FIELDS = ['title', 'start_date', 'end_date', 'purpose', 'report'] as const
-export const COST_FIELDS = ['title', 'amount_cents', 'date', 'paid_by', 'repaid_by', 'reimbursed_on', 'tax_category', 'task_id', 'trip_id', 'notes'] as const
-export const CONTACT_FIELDS = ['name', 'organisation', 'role', 'phone', 'email', 'website', 'notes', 'owner_id'] as const
+export const COST_FIELDS = ['title', 'amount_cents', 'date', 'paid_by', 'repaid_by', 'reimbursed_on', 'tax_category', 'task_id', 'trip_id', 'contact_id', 'notes'] as const
+export const CONTACT_FIELDS = ['name', 'kind', 'company_id', 'organisation', 'role', 'phone', 'email', 'website', 'notes', 'owner_id'] as const
 export const DECISION_FIELDS = ['title', 'detail', 'status', 'decided_on'] as const
 export const LINK_FIELDS = ['title', 'kind', 'url', 'notes'] as const
 export const PHOTO_FIELDS = ['note', 'area_id', 'task_id', 'cost_id', 'decision_id'] as const

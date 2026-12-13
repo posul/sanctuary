@@ -47,10 +47,13 @@ export const SCHEMAS: Record<string, Record<string, Kind>> = {
     tax_category: { t: 'enum', values: TAX_CATEGORIES },
     task_id: { t: 'ref' },
     trip_id: { t: 'ref' },
+    contact_id: { t: 'ref' },
     notes: text(4000),
   },
   contacts: {
     name: text(120, true),
+    kind: { t: 'enum', values: ['company', 'person'] },
+    company_id: { t: 'ref' },
     organisation: text(120),
     role: { t: 'enum', values: CONTACT_ROLES, nullable: true },
     phone: text(40),

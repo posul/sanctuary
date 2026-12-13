@@ -11,6 +11,7 @@ import { fmtDate, money, todayIso } from '../lib/format'
 import { save, useApp } from '../store/app'
 import { DateInput } from '../components/DateInput'
 import { followOn } from '../../shared/dates'
+import { contactOptions } from '../lib/contacts'
 
 /** Australian financial year a date falls in, named by the year it ends: 2026-12-13 → 2027. */
 const fy = (iso: string) => (Number(iso.slice(5, 7)) >= 7 ? Number(iso.slice(0, 4)) + 1 : Number(iso.slice(0, 4)))
@@ -32,8 +33,8 @@ export function Costs() {
   const csv = () => {
     const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
     const rows = [
-      ['Date', 'What', 'Amount (AUD)', 'Tax category', 'Paid by', 'Repaid by', 'Reimbursed on', 'Notes'],
-      ...costs.map((c) => [c.date, c.title, (c.amount_cents / 100).toFixed(2), c.tax_category, name(c.paid_by), REPAID_LABEL[c.repaid_by], c.reimbursed_on ?? '', c.notes ?? '']),
+      ['Date', 'What', 'Amount (AUD)', 'Tax category', 'Paid to', 'Paid by', 'Repaid by', 'Reimbursed on', 'Notes'],
+      ...costs.map((c) => [c.date, c.title, (c.amount_cents / 100).toFixed(2), c.tax_category, data.contacts.find((x) => x.id === c.contact_id)?.name ?? '', name(c.paid_by), REPAID_LABEL[c.repaid_by], c.reimbursed_on ?? '', c.notes ?? '']),
     ]
     const blob = new Blob([rows.map((r) => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' })
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `sanctuary-costs-${year === 'all' ? 'all' : fyLabel(year).replace(/\W+/g, '-')}.csv` })
@@ -79,7 +80,7 @@ export function Costs() {
                 {costs.map((c) => (
                   <tr key={c.id} className="cursor-pointer hover:bg-accent-soft" onClick={() => setEditing(c)}>
                     <td className="px-3 py-2 whitespace-nowrap text-muted">{fmtDate(c.date)}</td>
-                    <td className="px-3 py-2">{c.title}<span className="block text-note text-muted">{c.tax_category}</span></td>
+                    <td className="px-3 py-2">{c.title}<span className="block text-note text-muted">{c.tax_category}{c.contact_id ? ` · paid to ${data.contacts.find((x) => x.id === c.contact_id)?.name ?? ''}` : ''}</span></td>
                     <td className="px-3 py-2 text-right tabular-nums">{money(c.amount_cents)}</td>
                     <td className="hidden px-3 py-2 desk:table-cell">{name(c.paid_by)}</td>
                     <td className="hidden px-3 py-2 desk:table-cell" onClick={(e) => owes(c) && e.stopPropagation()}>
@@ -115,6 +116,7 @@ export function CostEditor({ cost, onClose, defaults = {} }: { cost: Cost | null
     tax_category: init.tax_category ?? 'Repairs and maintenance',
     task_id: String(init.task_id ?? ''),
     trip_id: String(init.trip_id ?? ''),
+    contact_id: String(init.contact_id ?? ''),
     notes: init.notes ?? '',
   })
   const cents = Math.round(Number(form.amount.replace(/[$,\s]/g, '')) * 100)
@@ -129,7 +131,7 @@ export function CostEditor({ cost, onClose, defaults = {} }: { cost: Cost | null
       onClose={onClose}
       body={() => ({
         title: form.title.trim(), amount_cents: cents, date: form.date, paid_by: idOrNull(form.paid_by), repaid_by: form.repaid_by,
-        reimbursed_on: form.reimbursed_on || null, tax_category: form.tax_category, task_id: idOrNull(form.task_id), trip_id: idOrNull(form.trip_id), notes: orNull(form.notes),
+        reimbursed_on: form.reimbursed_on || null, tax_category: form.tax_category, task_id: idOrNull(form.task_id), trip_id: idOrNull(form.trip_id), contact_id: idOrNull(form.contact_id), notes: orNull(form.notes),
       })}
     >
       <Field label="What for"><input className="field" value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="Skip bin, 6 cubic metres" autoFocus /></Field>
@@ -157,6 +159,12 @@ export function CostEditor({ cost, onClose, defaults = {} }: { cost: Cost | null
         <Field label="Reimbursed on"><DateInput value={form.reimbursed_on} after={form.date} onChange={(v) => set('reimbursed_on', v)} /></Field>
       )}
       <div className="grid grid-cols-2 gap-3">
+        <Field label="Paid to">
+          <select className="field" value={form.contact_id} onChange={(e) => set('contact_id', e.target.value)}>
+            <option value="">Not in Contacts</option>
+            {contactOptions(data.contacts).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+          </select>
+        </Field>
         <Field label="Task">
           <select className="field" value={form.task_id} onChange={(e) => set('task_id', e.target.value)}>
             <option value="">None</option>

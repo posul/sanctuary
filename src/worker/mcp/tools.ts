@@ -8,6 +8,7 @@ import { loadAll, loadTask, loadTasks } from '../db/load'
 import { insertStmt, getRow } from '../db/rows'
 import { createTask, updateTask } from '../db/tasks'
 import { clean } from '../db/validate'
+import { contactRules } from '../db/contacts'
 
 export interface ToolContext {
   db: D1Database
@@ -293,15 +294,17 @@ export const WRITE_TOOLS: ToolDef[] = [
   {
     name: 'add_contact',
     title: 'Add a contact',
-    description: 'Add an agent, trade, charity, council, utility or neighbour.',
+    description: 'Add an agent, trade, charity, council, utility or neighbour: a company (kind company) or a person, who can belong to a company (company_id from list_contacts).',
     write: true,
     inputSchema: obj(
-      { name: str('Name'), organisation: str('Business'), role: { type: 'string', enum: ['Agent', 'Trade', 'Charity', 'Council', 'Utility', 'Neighbour', 'Other'] }, phone: str('Phone'), email: str('Email'), website: str('https://…'), notes: str('Notes') },
+      { name: str('Name'), kind: { type: 'string', enum: ['company', 'person'] }, company_id: int('The company this person works for'), role: { type: 'string', enum: ['Agent', 'Trade', 'Charity', 'Council', 'Utility', 'Neighbour', 'Other'] }, phone: str('Phone'), email: str('Email'), website: str('https://…'), notes: str('Notes') },
       ['name'],
     ),
     run: async (a, ctx) => {
       const v = clean('contacts', a, true)
       if (!v.ok) return { error: v.error }
+      const problem = await contactRules(ctx.db, v.data, null)
+      if (problem) return { error: problem }
       const row = await insertStmt(ctx.db, 'contacts', v.data, CLAUDE_ID).first<{ id: number }>()
       const after = await getRow(ctx.db, 'contacts', row!.id)
       await log(ctx, 'add_contact', 'contact', row!.id, null, after)

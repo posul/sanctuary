@@ -6,6 +6,7 @@ import { api } from '../lib/api'
 import { confirmDialog } from '../lib/confirm'
 import { money } from '../lib/format'
 import { save, useApp } from '../store/app'
+import { contactOptions } from '../lib/contacts'
 import { Icon } from './Icon'
 import { Photos } from './Photos'
 import { Button, EditedBy, Field, Panel, PeoplePicker, Pill } from './ui'
@@ -192,7 +193,7 @@ export function TaskPanel() {
         <MultiSelect options={others.map((t) => ({ id: t.id, label: t.title }))} value={form.depends_on} onChange={(v) => set('depends_on', v)} placeholder="Add a task this one waits for…" />
       </Field>
       <Field label="Contacts (trades, agents…)">
-        <MultiSelect options={data.contacts.map((c) => ({ id: c.id, label: c.organisation ? `${c.name} (${c.organisation})` : c.name }))} value={form.contacts} onChange={(v) => set('contacts', v)} placeholder="Add a contact…" />
+        <MultiSelect options={contactOptions(data.contacts)} value={form.contacts} onChange={(v) => set('contacts', v)} placeholder="Add a contact…" />
       </Field>
       <Field label="Notes">
         <textarea className="field min-h-28" value={form.notes ?? ''} onChange={(e) => set('notes', e.target.value)} />
