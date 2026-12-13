@@ -1,6 +1,6 @@
 // Create the first admin, or reset someone's password from the command line (after that, use Admin in the app).
 //
-//   npm run user -- --username paul --name Paul [--email you@example.com] [--target local|dev|prod]
+//   npm run user -- --username you@example.com --name Paul [--target local|dev|prod]
 //
 // Asks for the password (not shown, never in shell history). Hashes it the same way as the Worker
 // (src/worker/lib/password.ts) and writes it with `wrangler d1 execute`. An existing username keeps
@@ -10,6 +10,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
+import { isUsername } from '../src/shared/types.ts'
 import { hashPassword, passwordProblem } from '../src/worker/lib/password.ts'
 
 const args = Object.fromEntries(
@@ -17,10 +18,10 @@ const args = Object.fromEntries(
 )
 const username = String(args.username ?? '').trim().toLowerCase()
 const name = String(args.name ?? '').trim() || username
-const email = String(args.email ?? '').trim() || null
+const email = String(args.email ?? '').trim() || (username.includes('@') ? username : null)
 const target = args.target ?? 'local'
-if (!/^[a-z0-9._-]{2,32}$/.test(username) || !['local', 'dev', 'prod'].includes(target)) {
-  console.error('Usage: npm run user -- --username paul --name Paul [--email you@example.com] [--target local|dev|prod]')
+if (!isUsername(username) || !['local', 'dev', 'prod'].includes(target)) {
+  console.error('Usage: npm run user -- --username you@example.com --name Paul [--target local|dev|prod]')
   process.exit(1)
 }
 

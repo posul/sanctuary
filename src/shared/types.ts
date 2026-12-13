@@ -204,3 +204,6 @@ export const CONTACT_FIELDS = ['name', 'organisation', 'role', 'phone', 'email',
 export const DECISION_FIELDS = ['title', 'detail', 'decided_on'] as const
 export const LINK_FIELDS = ['title', 'kind', 'url', 'notes'] as const
 export const PHOTO_FIELDS = ['note', 'area_id', 'task_id', 'cost_id'] as const
+
+/** A sign-in name: a short name (paul) or an email address. Always stored lowercase. */
+export const isUsername = (u: string) => u.length <= 100 && /^(?:[a-z0-9._-]{2,32}|[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})$/.test(u)

@@ -28,7 +28,7 @@ export function Login() {
           <h1 className="text-3xl font-semibold">Sanctuary</h1>
           <p className="text-sm text-muted">Getting Mum's house ready to sell or rent</p>
         </div>
-        <Field label="Username"><input className="field" autoComplete="username" autoCapitalize="none" value={username} onChange={(e) => setUsername(e.target.value)} autoFocus /></Field>
+        <Field label="Username or email"><input className="field" autoComplete="username" autoCapitalize="none" value={username} onChange={(e) => setUsername(e.target.value)} autoFocus /></Field>
         <Field label="Password"><input className="field" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
         {error && <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
         <Button type="submit" variant="primary" className="w-full" disabled={busy || !username || !password}>{busy ? 'Signing in…' : 'Sign in'}</Button>

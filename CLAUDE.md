@@ -15,7 +15,7 @@ Cloudflare Worker (Hono) serving the API plus a React 19 + Vite + Tailwind v4 + 
 
 ## Security (more than Tripper, on purpose)
 
-- Username + password per person. PBKDF2-SHA256, 100k iterations (`lib/password.ts`, same format in `scripts/user.ts`). Minimum 12 characters.
+- Username (an email address or a short name, `isUsername` in shared/types.ts) + password per person. PBKDF2-SHA256, 100k iterations (`lib/password.ts`, same format in `scripts/user.ts`). Minimum 12 characters.
 - Sessions in KV, cookie `sanctuary_session` (HttpOnly, Secure, SameSite=Strict, 30 days). `session_epoch` on the person ends every session on password reset or switch-off.
 - Lockout: 5 failures per username or 10 per IP in 15 minutes (`tooManyFails`).
 - Every non-GET `/api` request needs the `X-Sanctuary: 1` header (CSRF). `lib/api.ts` adds it.
@@ -31,7 +31,7 @@ Same design as Tripper: `/mcp` needs an OAuth token; `/authorize` (`routes/mcpAu
 ```bash
 npm run dev              # local app + local D1/R2/KV at http://localhost:5173
 npm run db:migrate       # apply migrations to the local D1
-npm run user -- --username paul --name Paul [--target local|dev|prod]   # create first admin / reset a password
+npm run user -- --username you@example.com --name Paul [--target local|dev|prod]   # create first admin / reset a password (username: email or short name)
 npx tsc -b && npm run lint && npm test   # before committing
 npm run deploy:dev / npm run deploy      # manual deploys (CI normally does this)
 ```

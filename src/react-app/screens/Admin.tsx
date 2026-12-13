@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Person } from '../../shared/types'
+import { isUsername } from '../../shared/types'
 import { Avatar, Button, Field, PageTitle, Panel, Pill } from '../components/ui'
 import { api } from '../lib/api'
 import { confirmDialog } from '../lib/confirm'
@@ -52,11 +53,11 @@ function PersonEditor({ person, onClose }: { person: Person | null; onClose: () 
     const ok = await save(() => (person ? api.patch(`/admin/people/${person.id}`, body) : api.post('/admin/people', body)))
     if (ok) onClose()
   }
-  const valid = !!f.name.trim() && (person ? !f.password || f.password.length >= 12 : /^[a-z0-9._-]{2,32}$/i.test(f.username.trim()) && f.password.length >= 12)
+  const valid = !!f.name.trim() && (person ? !f.password || f.password.length >= 12 : isUsername(f.username.trim().toLowerCase()) && f.password.length >= 12)
   return (
     <Panel title={person ? `Edit ${person.name}` : 'Add person'} onClose={onClose} footer={<><Button variant="primary" disabled={!valid} onClick={() => void submit()}>{person ? 'Save' : 'Add'}</Button><Button onClick={onClose}>Cancel</Button></>}>
       <Field label="Name"><input className="field" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus /></Field>
-      <Field label="Username">
+      <Field label="Username (a short name or their email)">
         <input className="field" autoCapitalize="none" value={f.username} disabled={!!person} onChange={(e) => setF({ ...f, username: e.target.value })} />
       </Field>
       <Field label="Email (for Cloudflare Access)"><input className="field" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
