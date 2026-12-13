@@ -28,8 +28,8 @@ Pushing to `dev` now applies migrations and deploys the dev site; merging `dev` 
 After the first deploy of each site:
 
 ```bash
-npm run user -- --username paul --name Paul --email <your email> --target dev
-npm run user -- --username paul --name Paul --email <your email> --target prod
+npm run user -- --username <your email> --name Paul --target dev
+npm run user -- --username <your email> --name Paul --target prod
 ```
 
 It asks for the password (12 characters or more) without showing it. Then sign in, and add Mark and Megan in **Admin → Add person** with a starting password each. Send those privately; they can change them in Settings.
