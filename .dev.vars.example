@@ -1,0 +1,3 @@
+# Copy to .dev.vars (gitignored) for `npm run dev`. Never commit real values.
+# Optional: lets the in-app Claude features work locally.
+ANTHROPIC_API_KEY=

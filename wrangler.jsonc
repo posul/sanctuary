@@ -1,0 +1,43 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sanctuary",
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "main": "src/worker/index.ts",
+  "assets": {
+    "directory": "./dist/client",
+    "not_found_handling": "single-page-application",
+    "binding": "ASSETS",
+    // These must reach the Worker, not the SPA shell (API, Claude connector, OAuth consent and discovery).
+    "run_worker_first": ["/api/*", "/mcp", "/mcp/*", "/authorize", "/oauth/*", "/.well-known/*"]
+  },
+  // Nightly R2 copy of the database as JSON (lib/backup.ts), 17:00 UTC = early morning in Sydney.
+  "triggers": { "crons": ["0 17 * * *"] },
+  // REPLACE the ids below with the ones `wrangler d1 create` / `wrangler kv namespace create` print (SETUP.md).
+  "d1_databases": [
+    { "binding": "DB", "database_name": "sanctuary-db", "database_id": "REPLACE_WITH_PROD_D1_ID" }
+  ],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "sanctuary-files" }],
+  "kv_namespaces": [
+    { "binding": "KV", "id": "REPLACE_WITH_PROD_KV_ID" },
+    // Same namespace, second binding name required by @cloudflare/workers-oauth-provider (Claude connector).
+    { "binding": "OAUTH_KV", "id": "REPLACE_WITH_PROD_KV_ID" }
+  ],
+  // MCP_WRITES=on lets Claude connections that ticked "Allow changes" use the write tools.
+  // ACCESS_TEAM_DOMAIN / ACCESS_AUD switch on Cloudflare Access token checks (SETUP.md step 5).
+  "vars": { "MCP_WRITES": "on", "APP_ENV": "production", "ACCESS_TEAM_DOMAIN": "", "ACCESS_AUD": "" },
+  "env": {
+    "dev": {
+      "name": "sanctuary-dev",
+      "vars": { "MCP_WRITES": "on", "APP_ENV": "dev", "ACCESS_TEAM_DOMAIN": "", "ACCESS_AUD": "" },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "sanctuary-db-dev", "database_id": "REPLACE_WITH_DEV_D1_ID" }
+      ],
+      "r2_buckets": [{ "binding": "FILES", "bucket_name": "sanctuary-files-dev" }],
+      "kv_namespaces": [
+        { "binding": "KV", "id": "REPLACE_WITH_DEV_KV_ID" },
+        { "binding": "OAUTH_KV", "id": "REPLACE_WITH_DEV_KV_ID" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "name": "sanctuary",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "preview": "vite preview",
+    "db:migrate": "wrangler d1 migrations apply sanctuary-db --local",
+    "db:migrate:dev": "wrangler d1 migrations apply sanctuary-db-dev --remote --env dev",
+    "db:migrate:remote": "wrangler d1 migrations apply sanctuary-db --remote",
+    "deploy": "npm run build && wrangler deploy",
+    "deploy:dev": "tsc -b && CLOUDFLARE_ENV=dev VITE_APP_ENV=dev vite build && wrangler deploy",
+    "user": "tsx scripts/user.ts",
+    "cf-typegen": "wrangler types"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "^0.10.3",
+    "hono": "^4.13.7",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "zustand": "^5.0.15"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.54.8",
+    "@cloudflare/workers-types": "^5.20260911.1",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "@vitejs/plugin-react": "^6.1.1",
+    "oxlint": "^1.81.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.23.13",
+    "typescript": "~6.0.2",
+    "vite": "^8.3.0",
+    "vite-plugin-pwa": "^1.3.0",
+    "wrangler": "^4.131.1"
+  }
+}

@@ -1,0 +1,200 @@
+// Types shared by the Worker and the app. Change them here, not in two places.
+
+export const CLAUDE_ID = 0
+
+export const TASK_CATEGORIES = [
+  'Coordination',
+  'Admin and legal',
+  'Clear-out',
+  'Repairs',
+  'Cleaning and garden',
+  'Leasing',
+  'Other',
+] as const
+
+export const TAX_CATEGORIES = [
+  'Repairs and maintenance',
+  'Capital improvements',
+  'Cleaning, rubbish and disposal',
+  'Gardening',
+  'Travel',
+  'Utilities, rates and insurance',
+  'Agent and advertising fees',
+  'Legal and admin',
+  'Other',
+] as const
+
+export const CONTACT_ROLES = ['Agent', 'Trade', 'Charity', 'Council', 'Utility', 'Neighbour', 'Other'] as const
+export const DOC_KINDS = ['Property', 'Insurance', 'Rates', 'Compliance', 'Agent', 'Lease', 'Other'] as const
+
+export type TaskState = 'draft' | 'active' | 'rejected'
+export type TaskStatus = 'todo' | 'in_progress' | 'waiting' | 'done'
+export type AreaStatus = 'not_started' | 'sorted' | 'cleared' | 'cleaned'
+export type RepaidBy = 'not_set' | 'mum_estate' | 'future_rent' | 'shared'
+
+export const STATUS_LABEL: Record<TaskStatus, string> = { todo: 'To do', in_progress: 'In progress', waiting: 'Waiting', done: 'Done' }
+export const AREA_STATUS_LABEL: Record<AreaStatus, string> = { not_started: 'Not started', sorted: 'Sorted', cleared: 'Cleared', cleaned: 'Cleaned' }
+export const REPAID_LABEL: Record<RepaidBy, string> = {
+  not_set: 'Not decided',
+  mum_estate: "Reimbursed from Mum's estate",
+  future_rent: 'Held against future rent',
+  shared: 'Shared between us',
+}
+
+interface Stamps {
+  version: number
+  created_by: number | null
+  created_at: string
+  last_edited_by: number | null
+  last_edited_at: string | null
+}
+
+export interface Project {
+  id: 1
+  name: string
+  address: string
+  target_lease_date: string | null
+  notes: string | null
+  version: number
+}
+
+export interface Person {
+  id: number
+  name: string
+  username: string | null
+  email: string | null
+  is_admin: number
+  active: number
+  colour: string
+}
+
+export interface Area extends Stamps {
+  id: number
+  name: string
+  kind: 'room' | 'place'
+  decision: string | null
+  status: AreaStatus
+  notes: string | null
+  sort_order: number
+}
+
+export interface Trip extends Stamps {
+  id: number
+  title: string
+  start_date: string
+  end_date: string
+  purpose: string | null
+  report: string | null
+  people: number[]
+}
+
+export interface Task extends Stamps {
+  id: number
+  title: string
+  notes: string | null
+  state: TaskState
+  status: TaskStatus
+  category: string
+  priority: 'must' | 'nice' | null
+  area_id: number | null
+  trip_id: number | null
+  start_date: string | null
+  due_date: string | null
+  duration_days: number
+  source: 'person' | 'tracker' | 'claude' | 'checklist'
+  accepted_by: number | null
+  accepted_at: string | null
+  done_by: number | null
+  done_at: string | null
+  owners: number[]
+  depends_on: number[]
+  contacts: number[]
+}
+
+export interface Cost extends Stamps {
+  id: number
+  title: string
+  amount_cents: number
+  date: string
+  paid_by: number | null
+  repaid_by: RepaidBy
+  reimbursed_on: string | null
+  tax_category: string
+  task_id: number | null
+  trip_id: number | null
+  notes: string | null
+}
+
+export interface Contact extends Stamps {
+  id: number
+  name: string
+  organisation: string | null
+  role: string | null
+  phone: string | null
+  email: string | null
+  website: string | null
+  notes: string | null
+  owner_id: number | null
+}
+
+export interface Photo {
+  id: number
+  content_type: string
+  size: number
+  note: string | null
+  area_id: number | null
+  task_id: number | null
+  cost_id: number | null
+  created_by: number | null
+  created_at: string
+  last_edited_by: number | null
+  last_edited_at: string | null
+}
+
+export interface Decision extends Stamps {
+  id: number
+  title: string
+  detail: string | null
+  decided_on: string | null
+  agreed_by: number[]
+}
+
+export interface DocLink extends Stamps {
+  id: number
+  title: string
+  kind: string
+  url: string
+  notes: string | null
+}
+
+export interface Me {
+  id: number
+  name: string
+  username: string
+  is_admin: boolean
+  previous_visit_at: string | null
+}
+
+export interface Bootstrap {
+  me: Me
+  project: Project
+  people: Person[]
+  areas: Area[]
+  trips: Trip[]
+  tasks: Task[]
+  costs: Cost[]
+  contacts: Contact[]
+  photos: Photo[]
+  decisions: Decision[]
+  links: DocLink[]
+}
+
+/** Fields each PATCH may change. The Worker checks against these; the app's forms send only these. */
+export const TASK_FIELDS = ['title', 'notes', 'status', 'category', 'priority', 'area_id', 'trip_id', 'start_date', 'due_date', 'duration_days'] as const
+export const AREA_FIELDS = ['name', 'kind', 'decision', 'status', 'notes', 'sort_order'] as const
+export const TRIP_FIELDS = ['title', 'start_date', 'end_date', 'purpose', 'report'] as const
+export const COST_FIELDS = ['title', 'amount_cents', 'date', 'paid_by', 'repaid_by', 'reimbursed_on', 'tax_category', 'task_id', 'trip_id', 'notes'] as const
+export const CONTACT_FIELDS = ['name', 'organisation', 'role', 'phone', 'email', 'website', 'notes', 'owner_id'] as const
+export const DECISION_FIELDS = ['title', 'detail', 'decided_on'] as const
+export const LINK_FIELDS = ['title', 'kind', 'url', 'notes'] as const
+export const PHOTO_FIELDS = ['note', 'area_id', 'task_id', 'cost_id'] as const
