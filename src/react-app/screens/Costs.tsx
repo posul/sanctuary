@@ -9,6 +9,8 @@ import { Avatar, Button, Field, PageTitle, Pill } from '../components/ui'
 import { api } from '../lib/api'
 import { fmtDate, money, todayIso } from '../lib/format'
 import { save, useApp } from '../store/app'
+import { DateInput } from '../components/DateInput'
+import { followOn } from '../../shared/dates'
 
 /** Australian financial year a date falls in, named by the year it ends: 2026-12-13 → 2027. */
 const fy = (iso: string) => (Number(iso.slice(5, 7)) >= 7 ? Number(iso.slice(0, 4)) + 1 : Number(iso.slice(0, 4)))
@@ -103,7 +105,7 @@ export function Costs() {
 export function CostEditor({ cost, onClose, defaults = {} }: { cost: Cost | null; onClose: () => void; defaults?: Partial<Cost> }) {
   const data = useApp((s) => s.data!)
   const init = { ...defaults, ...cost }
-  const { form, set } = useForm({
+  const { form, set, setForm } = useForm({
     title: init.title ?? '',
     amount: init.amount_cents != null ? (init.amount_cents / 100).toFixed(2) : '',
     date: init.date ?? todayIso(),
@@ -133,7 +135,7 @@ export function CostEditor({ cost, onClose, defaults = {} }: { cost: Cost | null
       <Field label="What for"><input className="field" value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="Skip bin, 6 cubic metres" autoFocus /></Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Amount (AUD)"><input className="field tabular-nums" inputMode="decimal" value={form.amount} onChange={(e) => set('amount', e.target.value)} placeholder="0.00" /></Field>
-        <Field label="Date"><input type="date" className="field" value={form.date} onChange={(e) => set('date', e.target.value)} /></Field>
+        <Field label="Date"><DateInput value={form.date} onChange={(v) => setForm((f) => ({ ...f, date: v, reimbursed_on: f.reimbursed_on && v ? followOn(v, f.reimbursed_on) : f.reimbursed_on }))} /></Field>
       </div>
       <Field label="Tax category">
         <select className="field" value={form.tax_category} onChange={(e) => set('tax_category', e.target.value)}>{TAX_CATEGORIES.map((t) => <option key={t}>{t}</option>)}</select>
@@ -152,7 +154,7 @@ export function CostEditor({ cost, onClose, defaults = {} }: { cost: Cost | null
         </Field>
       </div>
       {(form.repaid_by === 'mum_estate' || form.repaid_by === 'future_rent') && (
-        <Field label="Reimbursed on"><input type="date" className="field" value={form.reimbursed_on} onChange={(e) => set('reimbursed_on', e.target.value)} /></Field>
+        <Field label="Reimbursed on"><DateInput value={form.reimbursed_on} after={form.date} onChange={(v) => set('reimbursed_on', v)} /></Field>
       )}
       <div className="grid grid-cols-2 gap-3">
         <Field label="Task">

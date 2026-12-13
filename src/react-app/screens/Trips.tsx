@@ -8,6 +8,8 @@ import { TaskList } from '../components/TaskRow'
 import { Avatar, Button, Field, PageTitle, PeoplePicker, Pill } from '../components/ui'
 import { fmtDay, money, todayIso } from '../lib/format'
 import { useApp } from '../store/app'
+import { DateInput } from '../components/DateInput'
+import { followOn } from '../../shared/dates'
 
 const nights = (t: Trip) => Math.round((Date.parse(t.end_date) - Date.parse(t.start_date)) / 86_400_000)
 
@@ -129,7 +131,7 @@ function TripDetail({ trip }: { trip: Trip }) {
 
 function TripEditor({ trip, onClose }: { trip: Trip | null; onClose: () => void }) {
   const go = useApp((s) => s.go)
-  const { form, set } = useForm({
+  const { form, set, setForm } = useForm({
     title: trip?.title ?? '',
     start_date: trip?.start_date ?? '',
     end_date: trip?.end_date ?? '',
@@ -150,8 +152,8 @@ function TripEditor({ trip, onClose }: { trip: Trip | null; onClose: () => void 
     >
       <Field label="Name"><input className="field" value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="Easter big sort" autoFocus /></Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="From"><input type="date" className="field" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} /></Field>
-        <Field label="To"><input type="date" className="field" value={form.end_date} onChange={(e) => set('end_date', e.target.value)} /></Field>
+        <Field label="From"><DateInput value={form.start_date} onChange={(v) => setForm((f) => ({ ...f, start_date: v, end_date: followOn(v, f.end_date) }))} /></Field>
+        <Field label="To"><DateInput value={form.end_date} after={form.start_date} onChange={(v) => set('end_date', v)} /></Field>
       </div>
       {form.end_date && form.start_date && form.end_date < form.start_date && <p className="text-sm text-danger">The trip ends before it starts.</p>}
       <div><span className="section-label mb-1 block">Going</span><PeoplePicker value={form.people} onChange={(v) => set('people', v)} /></div>

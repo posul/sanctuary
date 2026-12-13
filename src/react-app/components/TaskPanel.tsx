@@ -9,6 +9,8 @@ import { save, useApp } from '../store/app'
 import { Icon } from './Icon'
 import { Photos } from './Photos'
 import { Button, EditedBy, Field, Panel, PeoplePicker, Pill } from './ui'
+import { DateInput } from './DateInput'
+import { addDays, followOn } from '../../shared/dates'
 
 type Form = Pick<Task, 'title' | 'notes' | 'status' | 'category' | 'priority' | 'area_id' | 'trip_id' | 'parent_id' | 'milestone' | 'start_date' | 'due_date' | 'duration_days' | 'owners' | 'depends_on' | 'contacts'>
 
@@ -117,15 +119,15 @@ export function TaskPanel() {
       </Field>
       {form.milestone ? (
         <Field label="Date">
-          <input type="date" className="field max-w-xs" value={form.due_date ?? ''} onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value || null, start_date: e.target.value || null, duration_days: 1 }))} />
+          <DateInput className="field max-w-xs" value={form.due_date} onChange={(v) => setForm((f) => ({ ...f, due_date: v || null, start_date: v || null, duration_days: 1 }))} />
         </Field>
       ) : (
         <div className="grid grid-cols-3 gap-3">
           <Field label="Start">
-            <input type="date" className="field" value={form.start_date ?? ''} onChange={(e) => set('start_date', e.target.value || null)} />
+            <DateInput value={form.start_date} onChange={(v) => setForm((f) => ({ ...f, start_date: v || null, due_date: v ? followOn(v, f.due_date, f.duration_days) : f.due_date }))} />
           </Field>
           <Field label="Due">
-            <input type="date" className="field" value={form.due_date ?? ''} onChange={(e) => set('due_date', e.target.value || null)} />
+            <DateInput value={form.due_date} after={form.start_date ? addDays(form.start_date, Math.max(1, form.duration_days) - 1) : null} onChange={(v) => set('due_date', v || null)} />
           </Field>
           <Field label="Days of work">
             <input type="number" min={1} max={365} className="field" value={form.duration_days} onChange={(e) => set('duration_days', Math.max(1, Number(e.target.value) || 1))} />

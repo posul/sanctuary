@@ -8,6 +8,7 @@ import { checkForUpdate } from '../lib/appUpdate'
 import { getTheme, setTheme, THEME_LABEL, type Theme } from '../lib/theme'
 
 import { save, useApp } from '../store/app'
+import { DateInput } from '../components/DateInput'
 
 export function Settings() {
   const data = useApp((s) => s.data!)
@@ -56,7 +57,7 @@ export function Settings() {
         </Field>
         <p className="text-note text-muted">The prep is the same either way. This only changes labels, and which tasks still apply.</p>
         <Field label="Ready by: listing or lease start (leave empty until there is one)">
-          <input type="date" className="field max-w-xs" value={proj.target_date} onChange={(e) => setProj({ ...proj, target_date: e.target.value })} />
+          <DateInput className="field max-w-xs" value={proj.target_date} onChange={(v) => setProj({ ...proj, target_date: v })} />
         </Field>
         <p className="text-note text-muted">The target shows as a line on the Gantt chart and warns when the critical path runs past it. It never moves task dates.</p>
         <Field label="Notes"><textarea className="field min-h-20" value={proj.notes} onChange={(e) => setProj({ ...proj, notes: e.target.value })} /></Field>

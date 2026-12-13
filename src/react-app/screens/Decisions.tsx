@@ -8,6 +8,7 @@ import { Avatar, Button, Field, PageTitle, Pill } from '../components/ui'
 import { api } from '../lib/api'
 import { fmtDate } from '../lib/format'
 import { save, useApp } from '../store/app'
+import { DateInput } from '../components/DateInput'
 
 export function Decisions() {
   const data = useApp((s) => s.data!)
@@ -95,7 +96,7 @@ function DecisionEditor({ decision, onClose }: { decision: Decision | null; onCl
     >
       <Field label="Decision"><input className="field" value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="Sell rather than rent" autoFocus /></Field>
       <Field label="Detail and reasons"><textarea className="field min-h-28" value={form.detail} onChange={(e) => set('detail', e.target.value)} /></Field>
-      <Field label="Decided on (leave empty while it is a proposal)"><input type="date" className="field" value={form.decided_on} onChange={(e) => set('decided_on', e.target.value)} /></Field>
+      <Field label="Decided on (leave empty while it is a proposal)"><DateInput value={form.decided_on} onChange={(v) => set('decided_on', v)} /></Field>
     </EditPanel>
   )
 }
