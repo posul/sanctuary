@@ -6,6 +6,7 @@ import { TaskList } from '../components/TaskRow'
 import { Button, Owners, PageTitle, Pill } from '../components/ui'
 import { fmtDate, fmtDay, money, todayIso } from '../lib/format'
 import { useApp } from '../store/app'
+import { editorName } from '../lib/editors'
 
 export function Home() {
   const data = useApp((s) => s.data!)
@@ -25,13 +26,12 @@ export function Home() {
   const since = me.previous_visit_at
   const changes = since
     ? [
-        ...data.tasks.filter((t) => t.last_edited_at && t.last_edited_at > since && t.last_edited_by !== me.id).map((t) => ({ at: t.last_edited_at!, by: t.last_edited_by, what: `Task: ${t.title}`, open: () => editTask(t.id) })),
-        ...data.photos.filter((p) => p.created_at > since && p.created_by !== me.id).map((p) => ({ at: p.created_at, by: p.created_by, what: `Photo${p.note ? `: ${p.note}` : ''}`, open: () => (p.area_id ? go('house', p.area_id) : p.task_id ? editTask(p.task_id) : go('house')) })),
-        ...data.costs.filter((c) => c.last_edited_at && c.last_edited_at > since && c.last_edited_by !== me.id).map((c) => ({ at: c.last_edited_at!, by: c.last_edited_by, what: `Cost: ${c.title}`, open: () => go('costs') })),
-        ...data.areas.filter((a) => a.last_edited_at && a.last_edited_at > since && a.last_edited_by !== me.id).map((a) => ({ at: a.last_edited_at!, by: a.last_edited_by, what: `Room: ${a.name}`, open: () => go('house', a.id) })),
+        ...data.tasks.filter((t) => t.last_edited_at && t.last_edited_at > since && t.last_edited_by !== me.id).map((t) => ({ at: t.last_edited_at!, by: t.last_edited_by, ref: { type: 'task', id: t.id }, what: `Task: ${t.title}`, open: () => editTask(t.id) })),
+        ...data.photos.filter((p) => p.created_at > since && p.created_by !== me.id).map((p) => ({ at: p.created_at, by: p.created_by, ref: { type: 'photo', id: p.id }, what: `Photo${p.note ? `: ${p.note}` : ''}`, open: () => (p.area_id ? go('house', p.area_id) : p.task_id ? editTask(p.task_id) : go('house')) })),
+        ...data.costs.filter((c) => c.last_edited_at && c.last_edited_at > since && c.last_edited_by !== me.id).map((c) => ({ at: c.last_edited_at!, by: c.last_edited_by, ref: { type: 'cost', id: c.id }, what: `Cost: ${c.title}`, open: () => go('costs') })),
+        ...data.areas.filter((a) => a.last_edited_at && a.last_edited_at > since && a.last_edited_by !== me.id).map((a) => ({ at: a.last_edited_at!, by: a.last_edited_by, ref: { type: 'area', id: a.id }, what: `Room: ${a.name}`, open: () => go('house', a.id) })),
       ].sort((a, b) => b.at.localeCompare(a.at))
     : []
-  const name = (id: number | null) => (id === 0 ? 'Claude' : (data.people.find((p) => p.id === id)?.name ?? 'Someone'))
   const roomsDone = data.areas.filter((a) => a.status === 'cleared' || a.status === 'cleaned').length
 
   return (
@@ -97,7 +97,7 @@ export function Home() {
                 {changes.slice(0, 12).map((c, i) => (
                   <li key={i}>
                     <button className="text-left hover:text-accent" onClick={c.open}>
-                      <span className="font-semibold">{name(c.by)}</span> · {c.what}
+                      <span className="font-semibold">{editorName(data, c.by, c.ref)}</span> · {c.what}
                     </button>
                   </li>
                 ))}

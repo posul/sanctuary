@@ -54,7 +54,7 @@ export function EditPanel<R extends Versioned>({
         {children}
         <button type="submit" hidden />
       </form>
-      {record && <EditedBy by={record.last_edited_by} at={record.last_edited_at} />}
+      {record && <EditedBy by={record.last_edited_by} at={record.last_edited_at} of={{ type: path.slice(1).replace(/s$/, ''), id: record.id }} />}
     </Panel>
   )
 }

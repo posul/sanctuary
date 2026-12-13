@@ -205,7 +205,7 @@ function Viewer({ photo, list, onClose, onMove }: { photo: Photo; list: Photo[];
             {data.tasks.filter((t) => t.state !== 'rejected').map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
           </select>
         </Field>
-        <EditedBy by={photo.last_edited_by} at={photo.last_edited_at} />
+        <EditedBy by={photo.last_edited_by} at={photo.last_edited_at} of={{ type: 'photo', id: photo.id }} />
         <div className="flex gap-2">
           <a className="link text-sm" href={photoUrl(photo.id)} target="_blank" rel="noopener noreferrer">Open full size</a>
           <span className="flex-1" />

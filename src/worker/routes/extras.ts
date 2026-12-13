@@ -21,7 +21,10 @@ extraRoutes.get('/bootstrap', async (c) => {
     await c.env.DB.prepare('UPDATE people SET previous_visit_at = last_visit_at, last_visit_at = ? WHERE id = ?').bind(now(), id).run()
   }
   const all = await loadAll(c.env.DB)
-  return c.json({ me: { id: me!.id, name: me!.name, username: me!.username, is_admin: !!me!.is_admin, previous_visit_at: previous }, ...all })
+  const via = await c.env.DB.prepare(
+    'SELECT target_type AS type, target_id AS id, connected_by AS by FROM mcp_writes w WHERE target_id IS NOT NULL AND id = (SELECT max(id) FROM mcp_writes x WHERE x.target_type = w.target_type AND x.target_id = w.target_id)',
+  ).all()
+  return c.json({ claude_via: via.results, me: { id: me!.id, name: me!.name, username: me!.username, is_admin: !!me!.is_admin, previous_visit_at: previous }, ...all })
 })
 
 extraRoutes.patch('/project', async (c) => {

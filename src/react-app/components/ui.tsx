@@ -5,6 +5,7 @@ import type { Person } from '../../shared/types'
 import { useConfirm } from '../lib/confirm'
 import { NONE, useApp } from '../store/app'
 import { Icon } from './Icon'
+import { editorName } from '../lib/editors'
 
 type Variant = 'primary' | 'plain' | 'danger' | 'quiet'
 export function Button({ variant = 'plain', size = 'md', className = '', ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' }) {
@@ -147,10 +148,10 @@ export function Toast() {
   return <div className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-sm text-surface shadow-lg desk:bottom-6">{toast}</div>
 }
 
-export function EditedBy({ by, at }: { by: number | null; at: string | null }) {
-  const people = useApp((s) => s.data?.people ?? NONE)
-  if (!at) return null
-  const who = by === 0 ? 'Claude' : (people.find((p) => p.id === by)?.name ?? 'someone')
+export function EditedBy({ by, at, of }: { by: number | null; at: string | null; of?: { type: string; id: number } }) {
+  const data = useApp((s) => s.data)
+  if (!at || !data) return null
+  const who = editorName(data, by, of)
   return (
     <p className="text-label text-muted">
       Last changed by {who}, {new Date(at).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}

@@ -202,6 +202,8 @@ export interface Bootstrap {
   photos: Photo[]
   decisions: Decision[]
   links: DocLink[]
+  /** Who connected Claude for its latest change to each record (from mcp_writes). */
+  claude_via: { type: string; id: number; by: number | null }[]
 }
 
 /** Fields each PATCH may change. The Worker checks against these; the app's forms send only these. */

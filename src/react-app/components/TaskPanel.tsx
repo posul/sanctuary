@@ -212,7 +212,7 @@ export function TaskPanel() {
       )}
       {task && (
         <div className="space-y-0.5">
-          <EditedBy by={task.last_edited_by} at={task.last_edited_at} />
+          <EditedBy by={task.last_edited_by} at={task.last_edited_at} of={{ type: 'task', id: task.id }} />
           {task.state === 'active' && task.accepted_at && <p className="text-label text-muted">Accepted {new Date(task.accepted_at).toLocaleDateString('en-AU')}</p>}
           <Pill>#{task.id}</Pill>
         </div>
