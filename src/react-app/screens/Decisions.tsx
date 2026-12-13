@@ -120,7 +120,7 @@ function DecisionEditor({ decision, onClose }: { decision: Decision | null; onCl
         {dated && <Field label={form.status === 'agreed' ? 'Agreed on' : 'Rejected on'}><DateInput value={form.decided_on} onChange={(v) => set('decided_on', v)} /></Field>}
       </div>
       {decision
-        ? <Photos decisionId={decision.id} title="Evidence" addLabel="Add photo or PDF" empty="No evidence yet. Add a screenshot of the text thread, an appraisal or a letter." />
+        ? <Photos decisionId={decision.id} title="Evidence" addLabel="Add files" empty="No evidence yet. Add a screenshot of the text thread, an appraisal or a letter." />
         : <p className="text-note text-muted">Add evidence (a photo or PDF) after saving.</p>}
     </EditPanel>
   )

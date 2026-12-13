@@ -1,6 +1,6 @@
 // The one way to add, show, annotate and remove photos (and PDFs) anywhere in the app.
 // <Photos areaId=… /> or taskId, costId (receipts) or decisionId (evidence): the strip shows what belongs there,
-// and "Add photos" files new ones there. Each photo has a note and can belong to a room and a task.
+// and "Add files" (photos or PDFs) files new ones there. Each photo has a note and can belong to a room and a task.
 import { useEffect, useRef, useState } from 'react'
 import type { Photo } from '../../shared/types'
 import { api, photoUrl } from '../lib/api'
@@ -74,7 +74,7 @@ function Adder({ where, onClose }: { where: Where; onClose: () => void }) {
     <div className="fixed inset-0 z-50 grid place-items-center bg-ink/30 p-4" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <div className="card flex max-h-[90vh] w-full max-w-2xl flex-col shadow-2xl">
         <div className="flex items-center justify-between border-b border-line px-5 py-3">
-          <h2 className="text-xl font-semibold">Add photos</h2>
+          <h2 className="text-xl font-semibold">Add files</h2>
           <Button variant="quiet" size="sm" onClick={onClose} disabled={busy} aria-label="Close">
             <Icon name="close" />
           </Button>
@@ -92,7 +92,7 @@ function Adder({ where, onClose }: { where: Where; onClose: () => void }) {
               <span className="desk:hidden">Take a photo or </span>
             </p>
             <Button variant="primary" onClick={() => input.current?.click()}>
-              Choose photos
+              Choose files
             </Button>
             <input ref={input} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => e.target.files && add(e.target.files)} />
           </div>
@@ -142,7 +142,7 @@ function Adder({ where, onClose }: { where: Where; onClose: () => void }) {
         <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
           <Button onClick={onClose} disabled={busy}>Cancel</Button>
           <Button variant="primary" onClick={upload} disabled={busy || !items.length}>
-            {busy ? 'Uploading…' : `Add ${items.length || ''} ${items.length === 1 ? 'photo' : 'photos'}`}
+            {busy ? 'Uploading…' : `Add ${items.length || ''} ${items.length === 1 ? 'file' : 'files'}`}
           </Button>
         </div>
       </div>
@@ -243,7 +243,7 @@ export function PhotoGrid({ photos, size = 'md' }: { photos: Photo[]; size?: 'sm
 }
 
 /** Strip + Add button for one place in the app. */
-export function Photos({ areaId, taskId, costId, decisionId, title = 'Photos', addLabel = 'Add photos', empty = 'No photos yet.' }: Where & { title?: string; addLabel?: string; empty?: string }) {
+export function Photos({ areaId, taskId, costId, decisionId, title = 'Photos and files', addLabel = 'Add files', empty = 'No photos or files yet.' }: Where & { title?: string; addLabel?: string; empty?: string }) {
   const photos = useApp((s) => s.data?.photos ?? NONE)
   const [adding, setAdding] = useState(false)
   const mine = photos.filter(
@@ -265,7 +265,7 @@ export function AddPhotosButton(props: Where & { label?: string }) {
   const [adding, setAdding] = useState(false)
   return (
     <>
-      <Button onClick={() => setAdding(true)}><Icon name="camera" className="size-4" /> {props.label ?? 'Add photos'}</Button>
+      <Button onClick={() => setAdding(true)}><Icon name="camera" className="size-4" /> {props.label ?? 'Add files'}</Button>
       {adding && <Adder where={props} onClose={() => setAdding(false)} />}
     </>
   )
