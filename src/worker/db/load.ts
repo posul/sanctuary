@@ -56,7 +56,7 @@ export async function loadAll(db: D1Database) {
     db.prepare('SELECT * FROM areas ORDER BY sort_order, name'),
     db.prepare('SELECT * FROM costs ORDER BY date DESC, id DESC'),
     db.prepare('SELECT * FROM contacts ORDER BY name'),
-    db.prepare('SELECT id, content_type, size, note, area_id, task_id, cost_id, created_by, created_at, last_edited_by, last_edited_at FROM photos ORDER BY created_at DESC'),
+    db.prepare('SELECT id, content_type, size, note, area_id, task_id, cost_id, decision_id, created_by, created_at, last_edited_by, last_edited_at FROM photos ORDER BY created_at DESC'),
     db.prepare('SELECT * FROM doc_links ORDER BY kind, title'),
   ])
   const [people, tasks, trips, decisions] = await Promise.all([loadPeople(db), loadTasks(db), loadTrips(db), loadDecisions(db)])

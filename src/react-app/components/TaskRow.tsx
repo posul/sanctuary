@@ -126,6 +126,9 @@ export function TaskRow({ task, showCategory = true, level = 1, inList = true, m
   )
 }
 
+// Text in the inline inputs lines up with the titles around them (.field's own padding is wider).
+const TIGHT = { paddingLeft: 'calc(0.25rem - 1px)', paddingRight: '0.25rem' }
+
 const keys = (e: KeyboardEvent<HTMLInputElement>, done: (v: string | null) => void) => {
   if (e.key === 'Enter') { e.preventDefault(); done(e.currentTarget.value.trim()) }
   if (e.key === 'Escape') { e.preventDefault(); done(null) }
@@ -139,6 +142,7 @@ function TitleInput({ initial, onDone }: { initial: string; onDone: (title: stri
     <input
       autoFocus
       className="field py-1"
+      style={TIGHT}
       defaultValue={initial}
       maxLength={200}
       aria-label="Task title"
@@ -152,11 +156,12 @@ function TitleInput({ initial, onDone }: { initial: string; onDone: (title: stri
 function NewRow({ level, onAdd, onClose }: { level: number; onAdd: (title: string) => Promise<void>; onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   return (
-    <li className="flex items-center gap-2 py-1.5 pr-3" style={{ paddingLeft: `${0.75 + (level - 1) * 1.5 + 1.5}rem` }}>
-      <Icon name="plus" className="size-4 shrink-0 text-muted" />
+    <li className="flex items-center py-1.5 pr-3" style={{ paddingLeft: `${0.75 + (level - 1) * 1.5 - 0.5}rem` }}>
+      <span className="flex w-6 shrink-0 justify-center"><Icon name="plus" className="size-4 text-muted" /></span>
       <input
         autoFocus
-        className="field py-1"
+        className="field ml-1 py-1"
+        style={TIGHT}
         placeholder="New task, then Enter (Escape to stop)"
         maxLength={200}
         disabled={busy}
@@ -191,7 +196,9 @@ export function TaskList({ tasks, empty, showCategory, manage = false, draft = f
     if (!adding) return
     const p = adding.parent
     const body = { title, draft, parent_id: p?.id ?? null, ...(p ? { category: p.category, area_id: p.area_id, trip_id: p.trip_id } : {}) }
-    await save(() => api.post('/tasks', body))
+    const made = await save(() => api.post<Task>('/tasks', body))
+    // Keep working down: the next new row goes under the task just added.
+    if (made?.id) setAdding((a) => (a ? { ...a, after: made.id } : a))
   }
   const bottomRow = manage && addRow && (adding?.after === null
     ? <ul><NewRow level={1} onAdd={add} onClose={() => setAdding(null)} /></ul>

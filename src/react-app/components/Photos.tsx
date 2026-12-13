@@ -1,5 +1,5 @@
 // The one way to add, show, annotate and remove photos (and PDFs) anywhere in the app.
-// <Photos areaId=… /> or <Photos taskId=… /> or <Photos costId=… />: the strip shows what belongs there,
+// <Photos areaId=… /> or taskId, costId (receipts) or decisionId (evidence): the strip shows what belongs there,
 // and "Add photos" files new ones there. Each photo has a note and can belong to a room and a task.
 import { useEffect, useRef, useState } from 'react'
 import type { Photo } from '../../shared/types'
@@ -9,7 +9,7 @@ import { NONE, save, useApp } from '../store/app'
 import { Icon } from './Icon'
 import { Button, EditedBy, Field } from './ui'
 
-interface Where { areaId?: number | null; taskId?: number | null; costId?: number | null }
+interface Where { areaId?: number | null; taskId?: number | null; costId?: number | null; decisionId?: number | null }
 
 const isPdf = (type: string) => type === 'application/pdf'
 
@@ -62,6 +62,7 @@ function Adder({ where, onClose }: { where: Where; onClose: () => void }) {
       if (areaId) body.append('area_id', String(areaId))
       if (taskId) body.append('task_id', String(taskId))
       if (where.costId) body.append('cost_id', String(where.costId))
+      if (where.decisionId) body.append('decision_id', String(where.decisionId))
       const ok = await save(() => api.post('/photos', body))
       if (ok === null) break
     }
@@ -224,7 +225,7 @@ export function PhotoGrid({ photos, size = 'md' }: { photos: Photo[]; size?: 'sm
     <>
       <ul className="flex flex-wrap gap-2">
         {photos.map((p) => (
-          <li key={p.id} className="w-28 max-w-28">
+          <li key={p.id} className={size === 'sm' ? 'w-16' : 'w-28 max-w-28'}>
             <button type="button" onClick={() => setOpen(p)} className={`block overflow-hidden rounded-lg border border-line bg-field ${tile}`}>
               {isPdf(p.content_type) ? (
                 <span className="grid size-full place-items-center"><Icon name="file" className="size-8 text-muted" /></span>
@@ -242,20 +243,20 @@ export function PhotoGrid({ photos, size = 'md' }: { photos: Photo[]; size?: 'sm
 }
 
 /** Strip + Add button for one place in the app. */
-export function Photos({ areaId, taskId, costId, title = 'Photos' }: Where & { title?: string }) {
+export function Photos({ areaId, taskId, costId, decisionId, title = 'Photos', addLabel = 'Add photos', empty = 'No photos yet.' }: Where & { title?: string; addLabel?: string; empty?: string }) {
   const photos = useApp((s) => s.data?.photos ?? NONE)
   const [adding, setAdding] = useState(false)
   const mine = photos.filter(
-    (p) => (areaId != null && p.area_id === areaId) || (taskId != null && p.task_id === taskId) || (costId != null && p.cost_id === costId),
+    (p) => (areaId != null && p.area_id === areaId) || (taskId != null && p.task_id === taskId) || (costId != null && p.cost_id === costId) || (decisionId != null && p.decision_id === decisionId),
   )
   return (
     <section className="space-y-2">
       <div className="flex items-center justify-between">
         <span className="section-label">{title}</span>
-        <Button size="sm" onClick={() => setAdding(true)}><Icon name="camera" className="size-4" /> Add photos</Button>
+        <Button size="sm" onClick={() => setAdding(true)}><Icon name="camera" className="size-4" /> {addLabel}</Button>
       </div>
-      {mine.length ? <PhotoGrid photos={mine} /> : <p className="empty">No photos yet.</p>}
-      {adding && <Adder where={{ areaId, taskId, costId }} onClose={() => setAdding(false)} />}
+      {mine.length ? <PhotoGrid photos={mine} /> : <p className="empty">{empty}</p>}
+      {adding && <Adder where={{ areaId, taskId, costId, decisionId }} onClose={() => setAdding(false)} />}
     </section>
   )
 }

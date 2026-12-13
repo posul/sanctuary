@@ -8,11 +8,13 @@ import { Button, Field, PageTitle, Pill } from '../components/ui'
 import { fmtDate, todayIso } from '../lib/format'
 import { useApp } from '../store/app'
 import { DateInput } from '../components/DateInput'
+import { PhotoGrid, Photos } from '../components/Photos'
 
 export function Decisions() {
   const data = useApp((s) => s.data!)
   const [editing, setEditing] = useState<Decision | 'new' | null>(null)
   const [link, setLink] = useState<DocLink | 'new' | null>(null)
+  const photos = data.photos
   const decisions = [...data.decisions].sort((a, b) => b.decided_on.localeCompare(a.decided_on) || b.id - a.id)
   return (
     <div className="space-y-6">
@@ -34,6 +36,7 @@ export function Decisions() {
                   <Button size="sm" variant="quiet" onClick={() => setEditing(d)}>Edit</Button>
                 </div>
                 {d.detail && <p className="whitespace-pre-wrap">{d.detail}</p>}
+                {(() => { const ev = photos.filter((p) => p.decision_id === d.id); return ev.length ? <PhotoGrid photos={ev} size="sm" /> : null })()}
               </li>
             )
           })}
@@ -83,6 +86,9 @@ function DecisionEditor({ decision, onClose }: { decision: Decision | null; onCl
       <Field label="Decision"><input className="field" value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="Sell rather than rent" autoFocus /></Field>
       <Field label="Detail and reasons"><textarea className="field min-h-28" value={form.detail} onChange={(e) => set('detail', e.target.value)} /></Field>
       <Field label="Agreed on"><DateInput value={form.decided_on} onChange={(v) => set('decided_on', v)} /></Field>
+      {decision
+        ? <Photos decisionId={decision.id} title="Evidence" addLabel="Add photo or PDF" empty="No evidence yet. Add a screenshot of the text thread, an appraisal or a letter." />
+        : <p className="text-note text-muted">Add evidence (a photo or PDF) after saving.</p>}
     </EditPanel>
   )
 }

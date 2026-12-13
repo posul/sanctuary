@@ -46,7 +46,7 @@ npm run deploy:dev / npm run deploy      # manual deploys (CI normally does this
 - **Schema changes = a new numbered migration.** Never edit an applied migration.
 - **One date field**: `components/DateInput.tsx`. A To date takes `after={from}`, and setting a From moves an empty or earlier To with `followOn` (shared/dates.ts) (Paul: on all dates).
 - **No native dialogs**: `confirmDialog()` from `lib/confirm.ts`.
-- **One way to add photos**: `components/Photos.tsx` (`Photos`, `AddPhotosButton`, `PhotoGrid`, the viewer). Every photo has a note and can link to a room/place, a task and/or a cost (receipts). Don't add other upload UIs (Paul found Tripper's inconsistent).
+- **One way to add photos**: `components/Photos.tsx` (`Photos`, `AddPhotosButton`, `PhotoGrid`, the viewer). Every photo has a note and can link to a room/place, a task, a cost (receipts) and/or a decision (evidence, migration 0008). Don't add other upload UIs (Paul found Tripper's inconsistent).
 - **One way to edit a record**: `components/Edit.tsx` `EditPanel` + `lib/form.ts`, or `TaskPanel` for tasks. Panels slide in from the right on desk, full screen on the phone. Deletes always confirm.
 - **Zustand selectors must return stable values**: select `s.data` pieces and derive with `.filter` outside the selector; use `NONE` for empty lists. A selector that builds a new array loops forever.
 - Links open in a new tab (`target="_blank" rel="noopener noreferrer"`).
