@@ -6,6 +6,7 @@ import { useConfirm } from '../lib/confirm'
 import { NONE, useApp } from '../store/app'
 import { Icon } from './Icon'
 import { editorName } from '../lib/editors'
+import { avatarUrl } from '../lib/api'
 
 type Variant = 'primary' | 'plain' | 'danger' | 'quiet'
 export function Button({ variant = 'plain', size = 'md', className = '', ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' }) {
@@ -53,9 +54,11 @@ export function Pill({ children, tone = 'muted' }: { children: ReactNode; tone?:
 }
 
 const COLOUR: Record<string, string> = { c0: 'bg-c0', c1: 'bg-c1', c2: 'bg-c2', c3: 'bg-c3', c4: 'bg-c4', c5: 'bg-c5', c6: 'bg-c6' }
-export function Avatar({ person, size = 'sm' }: { person: Pick<Person, 'name' | 'colour'> | undefined; size?: 'sm' | 'md' }) {
+export function Avatar({ person, size = 'sm' }: { person: (Pick<Person, 'name' | 'colour'> & Partial<Pick<Person, 'id' | 'avatar_at'>>) | undefined; size?: 'sm' | 'md' | 'lg' }) {
   if (!person) return null
-  const s = size === 'sm' ? 'size-6 text-tiny' : 'size-8 text-label'
+  const s = size === 'sm' ? 'size-6 text-tiny' : size === 'md' ? 'size-8 text-label' : 'size-16 text-xl'
+  if (person.avatar_at && person.id != null)
+    return <img src={avatarUrl(person.id, person.avatar_at)} alt={person.name} title={person.name} className={`inline-block shrink-0 rounded-full object-cover ${s}`} />
   return (
     <span title={person.name} className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold text-white ${COLOUR[person.colour] ?? 'bg-c1'} ${s}`}>
       {person.name.slice(0, 1)}

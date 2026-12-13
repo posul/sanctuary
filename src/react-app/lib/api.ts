@@ -33,3 +33,4 @@ export const api = {
 }
 
 export const photoUrl = (id: number) => `/api/photos/${id}/raw`
+export const avatarUrl = (id: number, at: string) => `/api/people/${id}/avatar?v=${encodeURIComponent(at)}`

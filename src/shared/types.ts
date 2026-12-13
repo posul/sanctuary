@@ -72,6 +72,8 @@ export interface Person {
   is_admin: number
   active: number
   colour: string
+  /** Set when the person has a photo (changes with each new one). */
+  avatar_at: string | null
 }
 
 export interface Area extends Stamps {

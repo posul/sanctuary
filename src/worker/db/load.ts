@@ -1,7 +1,7 @@
 // Reads that assemble the shapes in shared/types.ts (tasks with owners, links and contacts, etc.).
 import type { Area, Contact, Cost, Decision, DocLink, Item, Person, Photo, Project, Task, Trip } from '../../shared/types'
 
-const PEOPLE_COLS = 'id, name, username, email, is_admin, active, colour'
+const PEOPLE_COLS = 'id, name, username, email, is_admin, active, colour, avatar_at'
 
 export async function loadPeople(db: D1Database): Promise<Person[]> {
   return (await db.prepare(`SELECT ${PEOPLE_COLS} FROM people WHERE id <> 0 ORDER BY name`).all<Person>()).results

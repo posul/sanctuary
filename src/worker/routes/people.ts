@@ -88,6 +88,8 @@ peopleRoutes.delete('/admin/people/:id', async (c) => {
   if (admins === 0) return c.json({ error: `${p.name} is the only admin who can sign in. Make someone else an admin first.` }, 400)
   const paid = (await db.prepare('SELECT COUNT(*) AS n FROM costs WHERE paid_by = ?').bind(id).first<{ n: number }>())!.n
   if (paid) return c.json({ error: `${p.name} paid ${paid} cost${paid === 1 ? '' : 's'}, which must stay on record. Switch them off instead.` }, 400)
+  const avatar = await db.prepare('SELECT avatar_key FROM people WHERE id = ?').bind(id).first<{ avatar_key: string | null }>()
+  if (avatar?.avatar_key) await c.env.FILES.delete(avatar.avatar_key)
   await db.batch([
     db.prepare('DELETE FROM task_owners WHERE person_id = ?').bind(id),
     db.prepare('DELETE FROM trip_people WHERE person_id = ?').bind(id),
@@ -96,4 +98,41 @@ peopleRoutes.delete('/admin/people/:id', async (c) => {
     db.prepare('DELETE FROM people WHERE id = ?').bind(id),
   ])
   return c.json({ ok: true })
+})
+
+// A person's photo (admin only to change; anyone signed in can see it). Square JPEG made in the browser.
+const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+peopleRoutes.post('/admin/people/:id/avatar', async (c) => {
+  const id = idOf(c.req.param('id'))
+  if (id === null || id === 0) return c.json({ error: 'Bad id.' }, 400)
+  const file = (await c.req.formData()).get('file')
+  if (!(file instanceof File) || !AVATAR_TYPES.includes(file.type)) return c.json({ error: 'Choose a photo (JPEG, PNG or WebP).' }, 400)
+  if (file.size > 2_000_000) return c.json({ error: 'That photo is over 2 MB.' }, 400)
+  const old = await c.env.DB.prepare('SELECT avatar_key FROM people WHERE id = ?').bind(id).first<{ avatar_key: string | null }>()
+  if (!old) return c.json({ error: 'Not found.' }, 404)
+  const key = `avatars/${id}-${crypto.randomUUID()}`
+  await c.env.FILES.put(key, file.stream(), { httpMetadata: { contentType: file.type } })
+  await c.env.DB.prepare('UPDATE people SET avatar_key = ?, avatar_at = ? WHERE id = ?').bind(key, new Date().toISOString(), id).run()
+  if (old.avatar_key) await c.env.FILES.delete(old.avatar_key)
+  return c.json({ ok: true })
+})
+
+peopleRoutes.delete('/admin/people/:id/avatar', async (c) => {
+  const id = idOf(c.req.param('id'))
+  if (id === null) return c.json({ error: 'Bad id.' }, 400)
+  const old = await c.env.DB.prepare('SELECT avatar_key FROM people WHERE id = ?').bind(id).first<{ avatar_key: string | null }>()
+  await c.env.DB.prepare('UPDATE people SET avatar_key = NULL, avatar_at = NULL WHERE id = ?').bind(id).run()
+  if (old?.avatar_key) await c.env.FILES.delete(old.avatar_key)
+  return c.json({ ok: true })
+})
+
+peopleRoutes.get('/people/:id/avatar', async (c) => {
+  const id = idOf(c.req.param('id'))
+  if (id === null) return c.json({ error: 'Bad id.' }, 400)
+  const row = await c.env.DB.prepare('SELECT avatar_key FROM people WHERE id = ?').bind(id).first<{ avatar_key: string | null }>()
+  const obj = row?.avatar_key ? await c.env.FILES.get(row.avatar_key) : null
+  if (!obj) return c.json({ error: 'No photo.' }, 404)
+  return new Response(obj.body, {
+    headers: { 'Content-Type': obj.httpMetadata?.contentType ?? 'image/jpeg', 'Cache-Control': 'private, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' },
+  })
 })

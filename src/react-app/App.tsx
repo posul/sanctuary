@@ -18,6 +18,7 @@ import { Tasks } from './screens/Tasks'
 import { Trips } from './screens/Trips'
 import type { Page } from './store/app'
 import { useApp } from './store/app'
+import { Avatar } from './components/ui'
 
 const NAV: { page: Page; label: string; icon: IconName }[] = [
   { page: 'home', label: 'Home', icon: 'home' },
@@ -69,7 +70,7 @@ export default function App() {
           ))}
         </nav>
         <div className="mt-auto space-y-0.5 px-3">
-          <p className="text-note text-muted">{data.me.name}</p>
+          <p className="flex items-center gap-2 text-note text-muted"><Avatar person={data.people.find((p) => p.id === data.me.id)} />{data.me.name}</p>
           <BuildTag className="block" />
         </div>
       </aside>
