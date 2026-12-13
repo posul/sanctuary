@@ -21,7 +21,7 @@ test('a chain is critical end to end, a side task has slack', () => {
 })
 
 test('a lease target later than the work gives everything slack', () => {
-  const r = schedule([t(1, { start_date: '2027-01-01', duration_days: 3 })], { today: '2027-01-01', leaseTarget: '2027-01-11' })
+  const r = schedule([t(1, { start_date: '2027-01-01', duration_days: 3 })], { today: '2027-01-01', target: '2027-01-11' })
   assert.equal(r.tasks.get(1)!.slack, 7)
   assert.deepEqual(r.criticalIds, [])
 })

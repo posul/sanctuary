@@ -62,7 +62,7 @@ export const READ_TOOLS: ToolDef[] = [
     name: 'get_overview',
     title: 'Overview',
     description:
-      'Start here. The property, target lease date (if set), people, counts of drafts waiting for review, tasks due in the next 14 days and overdue, the critical path, upcoming trips, and money owed for reimbursement.',
+      'Start here. The property, whether it will be sold or rented (outcome: undecided, sale or rent; the prep is the same either way), the target date to be ready by (listing or lease start, if set), people, counts of drafts waiting for review, tasks due in the next 14 days and overdue, the critical path, upcoming trips, and money owed for reimbursement.',
     inputSchema: obj({}),
     run: async (_a, ctx) => {
       const all = await loadAll(ctx.db)
@@ -70,11 +70,11 @@ export const READ_TOOLS: ToolDef[] = [
       const today = todayIso()
       const active = all.tasks.filter((t) => t.state === 'active')
       const open = active.filter((t) => t.status !== 'done')
-      const sch = schedule(active.map((t) => ({ ...t, done: t.status === 'done' })), { today, leaseTarget: all.project.target_lease_date })
+      const sch = schedule(active.map((t) => ({ ...t, done: t.status === 'done' })), { today, target: all.project.target_date })
       const soon = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10)
       const unreimbursed = all.costs.filter((c) => c.repaid_by !== 'shared' && !c.reimbursed_on)
       return {
-        project: { name: all.project.name, address: all.project.address, target_lease_date: all.project.target_lease_date },
+        project: { name: all.project.name, address: all.project.address, outcome: all.project.outcome, target_date: all.project.target_date },
         today,
         people: all.people.filter((p) => p.active).map((p) => ({ id: p.id, name: p.name })),
         drafts_waiting: all.tasks.filter((t) => t.state === 'draft').length,
@@ -120,11 +120,12 @@ export const READ_TOOLS: ToolDef[] = [
     description: 'The planned start and finish of every active task, its slack in days, whether it is on the critical path, and dependency conflicts.',
     inputSchema: obj({}),
     run: async (_a, ctx) => {
-      const [tasks, project] = await Promise.all([loadTasks(ctx.db, "state = 'active'"), ctx.db.prepare('SELECT target_lease_date FROM project WHERE id = 1').first<{ target_lease_date: string | null }>()])
-      const sch = schedule(tasks.map((t) => ({ ...t, done: t.status === 'done' })), { today: todayIso(), leaseTarget: project?.target_lease_date })
+      const [tasks, project] = await Promise.all([loadTasks(ctx.db, "state = 'active'"), ctx.db.prepare('SELECT target_date, outcome FROM project WHERE id = 1').first<{ target_date: string | null; outcome: string }>()])
+      const sch = schedule(tasks.map((t) => ({ ...t, done: t.status === 'done' })), { today: todayIso(), target: project?.target_date })
       return {
         planned_end: lastFinish(sch),
-        target_lease_date: project?.target_lease_date ?? null,
+        target_date: project?.target_date ?? null,
+        outcome: project?.outcome ?? 'undecided',
         dependency_loops: sch.cycle,
         tasks: tasks.map((t) => ({ id: t.id, title: t.title, status: STATUS_LABEL[t.status], depends_on: t.depends_on, ...sch.tasks.get(t.id) })),
       }
@@ -258,7 +259,7 @@ export const WRITE_TOOLS: ToolDef[] = [
   {
     name: 'add_cost',
     title: 'Add a cost',
-    description: 'Record money spent. amount_aud in dollars. repaid_by: mum_estate, future_rent, shared or not_set.',
+    description: 'Record money spent. amount_aud in dollars. repaid_by: mum_estate, future_rent (held against the rent or sale proceeds), shared or not_set.',
     write: true,
     inputSchema: obj(
       {

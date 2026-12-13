@@ -3,9 +3,9 @@ import type { Env } from '../env'
 import { READ_TOOLS, WRITE_TOOLS, type ToolContext, type ToolDef } from './tools'
 
 const SUPPORTED_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
-const SERVER_INFO = { name: 'sanctuary', title: 'Sanctuary: rental prep', version: '0.1.0' }
+const SERVER_INFO = { name: 'sanctuary', title: 'Sanctuary: getting the house ready', version: '0.1.0' }
 const GUIDE =
-  'Sanctuary is how Paul, Mark and Megan manage getting their mother’s house at 3 Sanctuary Place, Hillvue (Tamworth NSW) ready to lease. ' +
+  'Sanctuary is how Paul, Mark and Megan manage getting their mother’s house at 3 Sanctuary Place, Hillvue (Tamworth NSW) ready to sell or rent (undecided until the project outcome says otherwise; the prep is the same). ' +
   'Call get_overview first, then list_tasks, get_gantt, list_house, list_trips, list_costs, list_contacts or search. '
 const READ_ONLY = GUIDE + 'This connection is read-only; changes are made in the Sanctuary app.'
 const WRITE =

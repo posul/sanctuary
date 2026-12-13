@@ -26,7 +26,7 @@ export function Login() {
         <div className="space-y-1 text-center">
           <img src="/favicon.svg" alt="" className="mx-auto size-12" />
           <h1 className="text-3xl font-semibold">Sanctuary</h1>
-          <p className="text-sm text-muted">Getting Mum's house ready to rent</p>
+          <p className="text-sm text-muted">Getting Mum's house ready to sell or rent</p>
         </div>
         <Field label="Username"><input className="field" autoComplete="username" autoCapitalize="none" value={username} onChange={(e) => setUsername(e.target.value)} autoFocus /></Field>
         <Field label="Password"><input className="field" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>

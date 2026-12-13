@@ -93,7 +93,7 @@ function DecisionEditor({ decision, onClose }: { decision: Decision | null; onCl
       onClose={onClose}
       body={() => ({ title: form.title.trim(), detail: orNull(form.detail), decided_on: form.decided_on || null })}
     >
-      <Field label="Decision"><input className="field" value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="Lease unfurnished" autoFocus /></Field>
+      <Field label="Decision"><input className="field" value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="Sell rather than rent" autoFocus /></Field>
       <Field label="Detail and reasons"><textarea className="field min-h-28" value={form.detail} onChange={(e) => set('detail', e.target.value)} /></Field>
       <Field label="Decided on (leave empty while it is a proposal)"><input type="date" className="field" value={form.decided_on} onChange={(e) => set('decided_on', e.target.value)} /></Field>
     </EditPanel>

@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { addDays, fromDay, toDay } from '../../shared/dates'
 import { lastFinish, schedule } from '../../shared/schedule'
-import { TASK_CATEGORIES } from '../../shared/types'
+import { TARGET_LABEL, TASK_CATEGORIES } from '../../shared/types'
 import { Icon } from '../components/Icon'
 import { Button, Owners, PageTitle, Pill } from '../components/ui'
 import { fmtDate, fmtShort, todayIso } from '../lib/format'
@@ -27,12 +27,13 @@ export function Gantt() {
   const [hideDone, setHideDone] = useState(false)
   const [criticalOnly, setCriticalOnly] = useState(false)
   const today = todayIso()
-  const lease = data.project.target_lease_date
+  const lease = data.project.target_date
+  const outcome = data.project.outcome
   const ppd = ZOOMS[zoom]
 
   const { rows, start, days, end, cycle } = useMemo(() => {
     const active = data.tasks.filter((t) => t.state === 'active')
-    const sch = schedule(active.map((t) => ({ ...t, done: t.status === 'done' })), { today, leaseTarget: lease })
+    const sch = schedule(active.map((t) => ({ ...t, done: t.status === 'done' })), { today, target: lease })
     const rows: Row[] = []
     if (data.trips.length) {
       rows.push({ kind: 'group', label: 'Trips to Tamworth' })
@@ -75,7 +76,7 @@ export function Gantt() {
         sub={
           <>
             Planned finish {end ? fmtDate(end) : 'not known yet'}
-            {lease ? ` · target lease ${fmtDate(lease)}` : ' · no target lease date yet (Settings)'} · {criticalCount ? `${criticalCount} on the critical path` : lease ? "everything has slack before the target" : "no critical path yet"}
+            {lease ? ` · ${TARGET_LABEL[outcome]} ${fmtDate(lease)}` : ' · no target date yet (Settings)'} · {criticalCount ? `${criticalCount} on the critical path` : lease ? "everything has slack before the target" : "no critical path yet"}
           </>
         }
         actions={
@@ -147,13 +148,13 @@ export function Gantt() {
                 </div>
               ))}
               <div className="absolute inset-x-0 border-b border-line" style={{ top: HEAD - 1 }} />
-              {/* Today and lease lines */}
+              {/* Today and target lines */}
               <div className="absolute w-px bg-accent" style={{ left: x(today), top: HEAD - 16, height: height - HEAD + 16 }}>
                 <span className="absolute -top-0.5 left-1 text-tiny font-semibold text-accent">Today</span>
               </div>
               {lease && (
                 <div className="absolute border-l-2 border-dashed border-trip" style={{ left: x(lease), top: HEAD - 16, height: height - HEAD + 16 }}>
-                  <span className="absolute -top-0.5 left-1 text-tiny font-semibold whitespace-nowrap text-trip">Lease {fmtShort(lease)}</span>
+                  <span className="absolute -top-0.5 left-1 text-tiny font-semibold whitespace-nowrap text-trip">{TARGET_LABEL[outcome][0].toUpperCase() + TARGET_LABEL[outcome].slice(1)} {fmtShort(lease)}</span>
                 </div>
               )}
               {/* Rows */}

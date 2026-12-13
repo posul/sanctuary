@@ -8,7 +8,7 @@ export const TASK_CATEGORIES = [
   'Clear-out',
   'Repairs',
   'Cleaning and garden',
-  'Leasing',
+  'Sale or lease',
   'Other',
 ] as const
 
@@ -25,11 +25,15 @@ export const TAX_CATEGORIES = [
 ] as const
 
 export const CONTACT_ROLES = ['Agent', 'Trade', 'Charity', 'Council', 'Utility', 'Neighbour', 'Other'] as const
-export const DOC_KINDS = ['Property', 'Insurance', 'Rates', 'Compliance', 'Agent', 'Lease', 'Other'] as const
+export const DOC_KINDS = ['Property', 'Insurance', 'Rates', 'Compliance', 'Agent', 'Contract', 'Other'] as const
 
 export type TaskState = 'draft' | 'active' | 'rejected'
 export type TaskStatus = 'todo' | 'in_progress' | 'waiting' | 'done'
 export type AreaStatus = 'not_started' | 'sorted' | 'cleared' | 'cleaned'
+export type Outcome = 'undecided' | 'sale' | 'rent'
+export const OUTCOME_LABEL: Record<Outcome, string> = { undecided: 'Not decided yet', sale: 'Sell', rent: 'Rent' }
+/** What the target date means, for labels. */
+export const TARGET_LABEL: Record<Outcome, string> = { undecided: 'ready by', sale: 'listing', rent: 'lease start' }
 export type RepaidBy = 'not_set' | 'mum_estate' | 'future_rent' | 'shared'
 
 export const STATUS_LABEL: Record<TaskStatus, string> = { todo: 'To do', in_progress: 'In progress', waiting: 'Waiting', done: 'Done' }
@@ -37,7 +41,7 @@ export const AREA_STATUS_LABEL: Record<AreaStatus, string> = { not_started: 'Not
 export const REPAID_LABEL: Record<RepaidBy, string> = {
   not_set: 'Not decided',
   mum_estate: "Reimbursed from Mum's estate",
-  future_rent: 'Held against future rent',
+  future_rent: 'Held against the rent or sale proceeds',
   shared: 'Shared between us',
 }
 
@@ -53,7 +57,9 @@ export interface Project {
   id: 1
   name: string
   address: string
-  target_lease_date: string | null
+  /** The date to be ready by: listing or lease start. A reference only; never moves task dates. */
+  target_date: string | null
+  outcome: Outcome
   notes: string | null
   version: number
 }

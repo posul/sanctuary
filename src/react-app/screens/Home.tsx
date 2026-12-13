@@ -1,6 +1,6 @@
 import { addDays } from '../../shared/dates'
 import { schedule } from '../../shared/schedule'
-import { REPAID_LABEL } from '../../shared/types'
+import { OUTCOME_LABEL, REPAID_LABEL, TARGET_LABEL } from '../../shared/types'
 import { Icon } from '../components/Icon'
 import { TaskList } from '../components/TaskRow'
 import { Button, Owners, PageTitle, Pill } from '../components/ui'
@@ -19,8 +19,8 @@ export function Home() {
   const mine = open.filter((t) => t.owners.includes(me.id) && (!t.due_date || t.due_date <= soon)).sort((a, b) => (a.due_date ?? '9').localeCompare(b.due_date ?? '9'))
   const overdue = open.filter((t) => t.due_date && t.due_date < today)
   const nextTrip = data.trips.find((t) => t.end_date >= today)
-  const sch = schedule(active.map((t) => ({ ...t, done: t.status === 'done' })), { today, leaseTarget: data.project.target_lease_date })
-  const late = data.project.target_lease_date && sch.end && sch.end >= data.project.target_lease_date
+  const sch = schedule(active.map((t) => ({ ...t, done: t.status === 'done' })), { today, target: data.project.target_date })
+  const late = data.project.target_date && sch.end && sch.end >= data.project.target_date
   const owed = data.costs.filter((c) => c.repaid_by !== 'shared' && c.repaid_by !== 'not_set' && !c.reimbursed_on)
   const since = me.previous_visit_at
   const changes = since
@@ -36,7 +36,7 @@ export function Home() {
 
   return (
     <div className="space-y-5">
-      <PageTitle title={`Hello, ${me.name}`} sub={`${data.project.address}${data.project.target_lease_date ? ` · target lease ${fmtDate(data.project.target_lease_date)}` : ''}`} />
+      <PageTitle title={`Hello, ${me.name}`} sub={`${data.project.address}${data.project.outcome !== 'undecided' ? ` · to ${OUTCOME_LABEL[data.project.outcome].toLowerCase()}` : ' · sell or rent not decided yet'}${data.project.target_date ? ` · ${TARGET_LABEL[data.project.outcome]} ${fmtDate(data.project.target_date)}` : ''}`} />
       <div className="grid grid-cols-2 gap-3 desk:grid-cols-4">
         <Stat label="Drafts to review" value={drafts.length} tone={drafts.length ? 'warn' : undefined} onClick={() => go('tasks')} />
         <Stat label="Open tasks" value={open.length} sub={`${active.length - open.length} done`} onClick={() => go('tasks')} />
@@ -45,7 +45,7 @@ export function Home() {
       </div>
       {late && (
         <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
-          The plan finishes {fmtDate(sch.end)}, after the target lease date. Look at the critical path on the Gantt chart.
+          The plan finishes {fmtDate(sch.end)}, after the target date. Look at the critical path on the Gantt chart.
         </p>
       )}
       <div className="grid gap-5 desk:grid-cols-[3fr_2fr]">

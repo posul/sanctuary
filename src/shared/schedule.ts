@@ -2,7 +2,7 @@
 //
 // A task's planned span: start_date..due_date when both are set; otherwise whichever is set plus its
 // duration; otherwise as early as its dependencies allow. Dependencies are finish-to-start. The project
-// ends at the latest finish, or at the target lease date when that is later. A task is critical when it
+// ends at the latest finish, or at the day before the target date (listing or lease start) when that is later. A task is critical when it
 // has no slack: delaying it delays the end.
 import { fromDay, toDay } from './dates.ts'
 
@@ -35,7 +35,7 @@ export interface ScheduleResult {
   cycle: number[]
 }
 
-export function schedule(input: ScheduleInput[], opts: { today: string; leaseTarget?: string | null }): ScheduleResult {
+export function schedule(input: ScheduleInput[], opts: { today: string; target?: string | null }): ScheduleResult {
   const byId = new Map(input.map((t) => [t.id, t]))
   const deps = new Map(input.map((t) => [t.id, t.depends_on.filter((d) => byId.has(d) && d !== t.id)]))
 
@@ -97,7 +97,7 @@ export function schedule(input: ScheduleInput[], opts: { today: string; leaseTar
   if (input.length === 0) return { tasks: new Map(), end: null, criticalIds: [], cycle }
 
   let end = Math.max(...order.map((id) => ef.get(id)!))
-  if (opts.leaseTarget) end = Math.max(end, toDay(opts.leaseTarget) - 1)
+  if (opts.target) end = Math.max(end, toDay(opts.target) - 1)
 
   // Backward pass: latest finish without moving the end.
   const lf = new Map<number, number>()
@@ -127,6 +127,6 @@ export function schedule(input: ScheduleInput[], opts: { today: string; leaseTar
   return { tasks, end: fromDay(end), criticalIds, cycle }
 }
 
-/** The last day any task finishes (the end without the target lease date). */
+/** The last day any task finishes (the end without the target date). */
 export const lastFinish = (r: ScheduleResult): string | null =>
   [...r.tasks.values()].reduce<string | null>((m, p) => (!m || p.finish > m ? p.finish : m), null)

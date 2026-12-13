@@ -130,7 +130,7 @@ export function TaskPanel() {
         <Field label="Priority">
           <select className="field" value={form.priority ?? ''} onChange={(e) => set('priority', (e.target.value || null) as Form['priority'])}>
             <option value="">Not set</option>
-            <option value="must">Must fix before leasing</option>
+            <option value="must">Must do before listing</option>
             <option value="nice">Nice to have</option>
           </select>
         </Field>

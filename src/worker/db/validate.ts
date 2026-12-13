@@ -60,7 +60,7 @@ export const SCHEMAS: Record<string, Record<string, Kind>> = {
   decisions: { title: text(200, true), detail: text(8000), decided_on: date() },
   doc_links: { title: text(200, true), kind: { t: 'enum', values: DOC_KINDS }, url: { t: 'url' }, notes: text(2000) },
   photos: { note: text(2000), area_id: { t: 'ref' }, task_id: { t: 'ref' }, cost_id: { t: 'ref' } },
-  project: { name: text(120, true), address: text(200, true), target_lease_date: date(), notes: text(4000) },
+  project: { name: text(120, true), address: text(200, true), target_date: date(), outcome: { t: 'enum', values: ['undecided', 'sale', 'rent'] }, notes: text(4000) },
 }
 
 /** Clean a patch for a table: unknown fields are dropped, wrong values give an error message. */

@@ -47,7 +47,7 @@ export default defineConfig({
       manifest: {
         name: 'Sanctuary',
         short_name: 'Sanctuary',
-        description: 'Getting 3 Sanctuary Place ready to lease',
+        description: 'Getting 3 Sanctuary Place ready to sell or rent',
         start_url: '/',
         display: 'standalone',
         background_color: '#f5efe7',

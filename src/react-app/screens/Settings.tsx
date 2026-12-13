@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import type { Outcome } from '../../shared/types'
+import { OUTCOME_LABEL } from '../../shared/types'
 import { Button, Field, PageTitle } from '../components/ui'
 import { api } from '../lib/api'
 
@@ -8,12 +10,12 @@ export function Settings() {
   const data = useApp((s) => s.data!)
   const say = useApp((s) => s.say)
   const p = data.project
-  const [proj, setProj] = useState({ name: p.name, address: p.address, target_lease_date: p.target_lease_date ?? '', notes: p.notes ?? '' })
+  const [proj, setProj] = useState({ name: p.name, address: p.address, target_date: p.target_date ?? '', outcome: p.outcome, notes: p.notes ?? '' })
   const [pw, setPw] = useState({ current: '', next: '', again: '' })
-  const changed = proj.name !== p.name || proj.address !== p.address || proj.target_lease_date !== (p.target_lease_date ?? '') || proj.notes !== (p.notes ?? '')
+  const changed = proj.name !== p.name || proj.address !== p.address || proj.target_date !== (p.target_date ?? '') || proj.outcome !== p.outcome || proj.notes !== (p.notes ?? '')
 
   const saveProject = async () => {
-    const ok = await save(() => api.patch('/project', { ...proj, target_lease_date: proj.target_lease_date || null, notes: proj.notes.trim() || null }))
+    const ok = await save(() => api.patch('/project', { ...proj, target_date: proj.target_date || null, notes: proj.notes.trim() || null }))
     if (ok) say('Saved.')
   }
   const changePassword = async () => {
@@ -36,8 +38,14 @@ export function Settings() {
         <h2 className="text-lg font-semibold">The project</h2>
         <Field label="Name"><input className="field" value={proj.name} onChange={(e) => setProj({ ...proj, name: e.target.value })} /></Field>
         <Field label="Address"><input className="field" value={proj.address} onChange={(e) => setProj({ ...proj, address: e.target.value })} /></Field>
-        <Field label="Target lease start (leave empty until there is one)">
-          <input type="date" className="field max-w-xs" value={proj.target_lease_date} onChange={(e) => setProj({ ...proj, target_lease_date: e.target.value })} />
+        <Field label="Sell or rent">
+          <select className="field max-w-xs" value={proj.outcome} onChange={(e) => setProj({ ...proj, outcome: e.target.value as Outcome })}>
+            {(Object.keys(OUTCOME_LABEL) as Outcome[]).map((k) => <option key={k} value={k}>{OUTCOME_LABEL[k]}</option>)}
+          </select>
+        </Field>
+        <p className="text-note text-muted">The prep is the same either way. This only changes labels, and which tasks still apply.</p>
+        <Field label="Ready by: listing or lease start (leave empty until there is one)">
+          <input type="date" className="field max-w-xs" value={proj.target_date} onChange={(e) => setProj({ ...proj, target_date: e.target.value })} />
         </Field>
         <p className="text-note text-muted">The target shows as a line on the Gantt chart and warns when the critical path runs past it. It never moves task dates.</p>
         <Field label="Notes"><textarea className="field min-h-20" value={proj.notes} onChange={(e) => setProj({ ...proj, notes: e.target.value })} /></Field>

@@ -92,7 +92,7 @@ export function Costs() {
         <section className="card space-y-2 p-4">
           <h2 className="section-label">By tax category</h2>
           {byTax.length ? <ul className="space-y-1 text-sm">{byTax.map(({ t, n }) => <li key={t} className="flex justify-between gap-2"><span>{t}</span><span className="tabular-nums">{money(n)}</span></li>)}</ul> : <p className="empty">Nothing yet.</p>}
-          <p className="pt-2 text-note text-muted">Categories are a first guess. Check them with the accountant.</p>
+          <p className="pt-2 text-note text-muted">Categories are a first guess. Ask the accountant how they apply: costs are treated differently for tax if the house is sold (capital gains) than if it is rented (rental deductions).</p>
         </section>
       </div>
       {editing && <CostEditor cost={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}

@@ -10,10 +10,11 @@
 | Contact log | A dated note per call or email with a contact (agents, trades). | Low |
 | Passkeys | Sign in with Touch ID / Face ID instead of a password. | Low |
 | Turnstile | Bot check on the sign-in form if Access is ever turned off. | Low |
-| Post-lease landlord log | Decide in June 2027. | Later |
+| After-sale or landlord log | Decide in June 2027. | Later |
 
 ## Done
 
 | Item | Date |
 |---|---|
+| Sale or rent agnostic: outcome setting, ready-by date, reworded drafts, "Decide: sell or rent" draft | 13 Dec 2026 |
 | First build: tasks with draft review, Gantt with critical path, trips, house, photos, costs, contacts, decisions and document links, admin, Claude connector | 13 Dec 2026 |
