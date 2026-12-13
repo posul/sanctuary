@@ -3,7 +3,7 @@
 // an old build for days. "Later" keeps quiet until the app is next opened; Settings → Check for
 // updates still works.
 import { useEffect, useRef, useState } from 'react'
-import { applyUpdate, findUpdate, type PendingUpdate } from '../lib/appUpdate'
+import { applyUpdate, findUpdate, justUpdated, type PendingUpdate } from '../lib/appUpdate'
 import { Button } from './ui'
 
 const MIN_GAP_MS = 60_000
@@ -15,7 +15,8 @@ export function UpdatePrompt({ pageKey }: { pageKey: string }) {
   const lastCheck = useRef(0)
 
   useEffect(() => {
-    if (update || dismissed || !navigator.onLine || import.meta.env.DEV) return
+    // Just reloaded onto an update: don't ask again straight away (that was the refresh loop Paul hit).
+    if (update || dismissed || !navigator.onLine || import.meta.env.DEV || justUpdated()) return
     const now = Date.now()
     if (now - lastCheck.current < MIN_GAP_MS) return
     lastCheck.current = now

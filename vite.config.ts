@@ -65,6 +65,9 @@ export default defineConfig({
         icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' }],
       },
       workbox: {
+        // The new worker takes over open pages at once, so a refresh always lands on the new build.
+        clientsClaim: true,
+        skipWaiting: true,
         navigateFallbackDenylist: [/^\/api\//, /^\/authorize/, /^\/oauth\//, /^\/mcp/, /^\/\.well-known\//],
       },
     }),

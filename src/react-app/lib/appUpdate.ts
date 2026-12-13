@@ -23,7 +23,7 @@ async function latestEntryScript(): Promise<string | null> {
   return ENTRY_SCRIPT.exec(await res.text())?.[1] ?? null
 }
 
-function waitUntilActive(worker: ServiceWorker, timeoutMs = 15000): Promise<void> {
+function waitUntilActive(worker: ServiceWorker, timeoutMs = 5000): Promise<void> {
   return new Promise((resolve) => {
     if (worker.state === 'activated') return resolve()
     const timer = setTimeout(resolve, timeoutMs)
@@ -54,9 +54,22 @@ export async function findUpdate(): Promise<PendingUpdate | null> {
   return null
 }
 
-/** Waits for the new service worker to take over (it skips waiting), then reloads onto the new build. */
+const RELOADED_KEY = 'sanctuary-update-reloaded-at'
+
+/** True for a couple of minutes after an update reload, so a build that is still settling in
+ *  (a deploy in progress, a worker still installing) can't put the refresh prompt in a loop. */
+export function justUpdated(): boolean {
+  const at = Number(sessionStorage.getItem(RELOADED_KEY) ?? 0)
+  return Date.now() - at < 2 * 60_000
+}
+
+/** Waits briefly for the new service worker to take over (it skips waiting), then reloads onto the
+ *  new build. Always reloads within about five seconds, whatever the worker does. */
 export async function applyUpdate(update: PendingUpdate): Promise<void> {
+  sessionStorage.setItem(RELOADED_KEY, String(Date.now()))
   if (update.worker) await waitUntilActive(update.worker)
+  const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration().catch(() => undefined) : undefined
+  reg?.waiting?.postMessage({ type: 'SKIP_WAITING' })
   window.location.reload()
 }
 
