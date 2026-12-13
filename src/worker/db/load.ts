@@ -46,14 +46,8 @@ export async function loadTrips(db: D1Database): Promise<Trip[]> {
 }
 
 export async function loadDecisions(db: D1Database): Promise<Decision[]> {
-  const [rows, agreed] = await db.batch([
-    db.prepare('SELECT * FROM decisions ORDER BY COALESCE(decided_on, created_at) DESC'),
-    db.prepare('SELECT decision_id, person_id FROM decision_agreements'),
-  ])
-  return (rows.results as Omit<Decision, 'agreed_by'>[]).map((d) => ({
-    ...d,
-    agreed_by: (agreed.results as { decision_id: number; person_id: number }[]).filter((a) => a.decision_id === d.id).map((a) => a.person_id),
-  }))
+  const rows = await db.prepare('SELECT * FROM decisions ORDER BY decided_on DESC, id DESC').all<Decision>()
+  return rows.results
 }
 
 export async function loadAll(db: D1Database) {

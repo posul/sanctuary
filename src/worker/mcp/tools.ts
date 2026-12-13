@@ -309,17 +309,17 @@ export const WRITE_TOOLS: ToolDef[] = [
     },
   },
   {
-    name: 'propose_decision',
-    title: 'Propose a decision',
-    description: 'Record a decision for the family to agree in the app (nobody is marked as agreeing).',
+    name: 'record_decision',
+    title: 'Record an agreed decision',
+    description: 'Record a decision the family has ALREADY agreed (they agree by phone or text), only when the person tells you it was agreed. Decisions is a record, not a place to propose or vote: never add a suggestion here; suggest it in chat or as a draft task instead.',
     write: true,
-    inputSchema: obj({ title: str('The decision'), detail: str('Details and reasons') }, ['title']),
+    inputSchema: obj({ title: str('The decision'), detail: str('Details and reasons'), decided_on: str('The date it was agreed, YYYY-MM-DD') }, ['title', 'decided_on']),
     run: async (a, ctx) => {
       const v = clean('decisions', a, true)
       if (!v.ok) return { error: v.error }
       const row = await insertStmt(ctx.db, 'decisions', v.data, CLAUDE_ID).first<{ id: number }>()
       const after = await getRow(ctx.db, 'decisions', row!.id)
-      await log(ctx, 'propose_decision', 'decision', row!.id, null, after)
+      await log(ctx, 'record_decision', 'decision', row!.id, null, after)
       return after
     },
   },

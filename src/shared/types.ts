@@ -165,8 +165,7 @@ export interface Decision extends Stamps {
   id: number
   title: string
   detail: string | null
-  decided_on: string | null
-  agreed_by: number[]
+  decided_on: string
 }
 
 export interface DocLink extends Stamps {

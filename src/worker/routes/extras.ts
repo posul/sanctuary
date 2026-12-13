@@ -1,7 +1,7 @@
-// Trips (with who is going), decisions (with who agreed), the project record, and the bootstrap read.
+// Trips (with who is going), decisions, the project record, and the bootstrap read.
 import { Hono } from 'hono'
 import type { AppEnv } from '../env'
-import { loadAll, loadDecisions, loadTrips } from '../db/load'
+import { loadAll, loadTrips } from '../db/load'
 import { insertStmt, now, updateStmt } from '../db/rows'
 import { clean } from '../db/validate'
 import { idOf } from './crud'
@@ -70,19 +70,4 @@ extraRoutes.delete('/trips/:id', async (c) => {
   if (id === null) return c.json({ error: 'Bad id.' }, 400)
   await c.env.DB.prepare('DELETE FROM trips WHERE id = ?').bind(id).run()
   return c.json({ ok: true })
-})
-
-extraRoutes.post('/decisions/:id/agree', async (c) => {
-  const id = idOf(c.req.param('id'))
-  if (id === null) return c.json({ error: 'Bad id.' }, 400)
-  const { agree } = await c.req.json<{ agree?: boolean }>()
-  const me = c.get('personId')
-  await c.env.DB.prepare(
-    agree === false
-      ? 'DELETE FROM decision_agreements WHERE decision_id = ? AND person_id = ?'
-      : 'INSERT OR IGNORE INTO decision_agreements (decision_id, person_id) VALUES (?, ?)',
-  )
-    .bind(id, me)
-    .run()
-  return c.json((await loadDecisions(c.env.DB)).find((d) => d.id === id))
 })

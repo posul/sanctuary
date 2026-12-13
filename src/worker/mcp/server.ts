@@ -10,7 +10,7 @@ const GUIDE =
 const READ_ONLY = GUIDE + 'This connection is read-only; changes are made in the Sanctuary app.'
 const WRITE =
   GUIDE +
-  'Write tools add tasks (always as drafts for a person to accept), update tasks, and add costs, contacts and proposed decisions. ' +
+  'Write tools add tasks (always as drafts for a person to accept), update tasks, and add costs, contacts and decisions the family has already agreed. ' +
   'Nothing is de-duplicated, so read first. Every change is shown as made by Claude and logged so people can review and undo it. Claude cannot accept drafts, create trips or delete anything.'
 
 export interface McpProps {

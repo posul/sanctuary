@@ -90,7 +90,6 @@ peopleRoutes.delete('/admin/people/:id', async (c) => {
   await db.batch([
     db.prepare('DELETE FROM task_owners WHERE person_id = ?').bind(id),
     db.prepare('DELETE FROM trip_people WHERE person_id = ?').bind(id),
-    db.prepare('DELETE FROM decision_agreements WHERE person_id = ?').bind(id),
     ...STAMPS.flatMap(([table, cols]) => cols.map((col) => db.prepare(`UPDATE ${table} SET ${col} = NULL WHERE ${col} = ?`).bind(id))),
     db.prepare('UPDATE project SET last_edited_by = NULL WHERE last_edited_by = ?').bind(id),
     db.prepare('DELETE FROM people WHERE id = ?').bind(id),
