@@ -126,6 +126,8 @@ export interface Task extends Stamps {
   parent_id: number | null
   /** 1 = a moment (diamond on the Gantt at its due date), not a span of work. */
   milestone: number
+  /** Order among its siblings on the Tasks page (set by dragging; see POST /tasks/:id/move). */
+  sort_order: number
   start_date: string | null
   due_date: string | null
   duration_days: number

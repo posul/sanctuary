@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import type { AppEnv } from '../env'
-import { createTask, setTaskState, updateTask } from '../db/tasks'
+import { createTask, moveTask, setTaskState, updateTask } from '../db/tasks'
 import { idOf } from './crud'
 
 export const taskRoutes = new Hono<AppEnv>()
@@ -19,6 +19,15 @@ taskRoutes.patch('/tasks/:id', async (c) => {
   const body = await c.req.json<Record<string, unknown> & { version?: number; force?: boolean }>()
   const res = await updateTask(c.env.DB, id, body, c.get('personId'), body.force ? null : (body.version ?? null))
   if ('conflict' in res) return c.json({ error: 'conflict', current: res.conflict }, 409)
+  if ('error' in res) return c.json({ error: res.error }, (res.status ?? 400) as 400)
+  return c.json(res.task)
+})
+
+// Drag to reorder: { parent_id, before_id | after_id }.
+taskRoutes.post('/tasks/:id/move', async (c) => {
+  const id = idOf(c.req.param('id'))
+  if (id === null) return c.json({ error: 'Bad id.' }, 400)
+  const res = await moveTask(c.env.DB, id, await c.req.json(), c.get('personId'))
   if ('error' in res) return c.json({ error: res.error }, (res.status ?? 400) as 400)
   return c.json(res.task)
 })

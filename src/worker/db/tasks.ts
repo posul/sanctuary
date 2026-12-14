@@ -50,11 +50,63 @@ export async function createTask(
   if (parentErr) return { error: parentErr }
   const extra: Record<string, unknown> = { state: opts.state, source: opts.source }
   if (opts.state === 'active') Object.assign(extra, { accepted_by: editorId, accepted_at: now() })
+  // New tasks go last, or straight after the row they were typed under (after_id).
+  extra.sort_order = await slotAfter(db, input.after_id)
   const row = await insertStmt(db, 'tasks', v.data, editorId, extra).first<{ id: number }>()
   const rel = relationStmts(db, row!.id, input)
   if (typeof rel === 'string') return { error: rel }
   if (rel.length) await db.batch(rel)
   return { task: (await loadTask(db, row!.id))! }
+}
+
+/**
+ * A free sort_order just after task `afterId` (opening a gap by moving everything later down by 10),
+ * or after every task when there is none.
+ */
+async function slotAfter(db: D1Database, afterId: unknown, skip = -1): Promise<number> {
+  const ref = Number.isInteger(afterId) ? await db.prepare('SELECT sort_order FROM tasks WHERE id = ?').bind(afterId).first<{ sort_order: number }>() : null
+  if (!ref) {
+    const max = await db.prepare('SELECT COALESCE(MAX(sort_order), 0) AS m FROM tasks WHERE id <> ?').bind(skip).first<{ m: number }>()
+    return (max?.m ?? 0) + 10
+  }
+  await db.prepare('UPDATE tasks SET sort_order = sort_order + 10 WHERE sort_order > ? AND id <> ?').bind(ref.sort_order, skip).run()
+  return ref.sort_order + 5
+}
+
+/** A free sort_order just before task `beforeId`. */
+async function slotBefore(db: D1Database, beforeId: number, skip: number): Promise<number | null> {
+  const ref = await db.prepare('SELECT sort_order FROM tasks WHERE id = ?').bind(beforeId).first<{ sort_order: number }>()
+  if (!ref) return null
+  await db.prepare('UPDATE tasks SET sort_order = sort_order + 10 WHERE sort_order >= ? AND id <> ?').bind(ref.sort_order, skip).run()
+  return ref.sort_order
+}
+
+/**
+ * Moves a task (its subtasks come with it, since they point at it) under `parentId`, before or after
+ * another task, or last. Order isn't versioned: dragging never clashes with someone's edit.
+ */
+export async function moveTask(
+  db: D1Database,
+  id: number,
+  to: { parent_id?: unknown; before_id?: unknown; after_id?: unknown },
+  editorId: number,
+): Promise<{ task: Task } | { error: string; status?: number }> {
+  const before = await loadTask(db, id)
+  if (!before) return { error: 'Not found.', status: 404 }
+  const parentId = to.parent_id ?? null
+  if (parentId !== null && !Number.isInteger(parentId)) return { error: 'parent_id must be a task id.' }
+  if (parentId !== before.parent_id) {
+    const parentErr = await checkParent(db, id, parentId)
+    if (parentErr) return { error: parentErr }
+  }
+  for (const k of ['before_id', 'after_id'] as const) if (to[k] === id) return { error: 'A task cannot move next to itself.' }
+  const slot = Number.isInteger(to.before_id) ? await slotBefore(db, to.before_id as number, id) : await slotAfter(db, to.after_id, id)
+  if (slot === null) return { error: 'That task no longer exists.' }
+  await db
+    .prepare('UPDATE tasks SET parent_id = ?, sort_order = ?, version = version + 1, last_edited_by = ?, last_edited_at = ? WHERE id = ?')
+    .bind(parentId, slot, editorId, now(), id)
+    .run()
+  return { task: (await loadTask(db, id))! }
 }
 
 export async function updateTask(

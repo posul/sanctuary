@@ -25,6 +25,7 @@ const PATHS = {
   company: 'M4 21V5h10v16M14 9h6v12M7 8h3M7 12h3M7 16h3M17 13h0.5M17 17h0.5M2 21h20',
   addBelow: 'M4 6h16M4 11h9M17 13v7M13.5 16.5h7',
   addSub: 'M5 4v6a3 3 0 0 0 3 3h3M17 10v8M13 14h8',
+  grip: 'M9 5.5v1M15 5.5v1M9 11.5v1M15 11.5v1M9 17.5v1M15 17.5v1',
   details: 'M4 5h16v14H4zM14 5v14M16.5 9h1.5M16.5 12h1.5',
 } as const
 

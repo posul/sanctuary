@@ -1,6 +1,7 @@
 // Task rows and lists. With `manage` (the Tasks page) the list is an outline you edit in place:
 // click a title to rename it, add a task below or under another (Enter keeps adding), fold and
-// unfold, indent or outdent, or drag a task onto another to put it inside (on the Mac). The side
+// unfold, indent or outdent, or drag a task (by its row or grip) above or below another to reorder,
+// or onto the middle of one to put it inside (on the Mac); subtasks travel with their parent. The side
 // panel (details button, or the pills) is for everything else. The same three-level rules as the
 // task panel apply (shared/tree.ts).
 import { Fragment, useRef, useState, type KeyboardEvent } from 'react'
@@ -25,9 +26,12 @@ interface Manage {
   onAddSub: () => void
   onAddBelow: () => void
   onDragStart: () => void
-  onDropInto: () => void
-  dropOk: boolean
+  /** Whether the task being dragged may land here (null = not dragging). */
+  canDrop: (place: Place) => boolean
+  onDrop: (place: Place) => void
 }
+
+type Place = 'before' | 'after' | 'inside'
 
 export function TaskRow({ task, showCategory = true, level = 1, inList = true, manage }: { task: Task; showCategory?: boolean; level?: number; inList?: boolean; manage?: Manage }) {
   const tasks = useApp((s) => s.data?.tasks ?? NONE)
@@ -36,7 +40,7 @@ export function TaskRow({ task, showCategory = true, level = 1, inList = true, m
   const editTask = useApp((s) => s.editTask)
   const trips = useApp((s) => s.data?.trips ?? NONE)
   const areas = useApp((s) => s.data?.areas ?? NONE)
-  const [over, setOver] = useState(false)
+  const [over, setOver] = useState<Place | null>(null)
   const [editing, setEditing] = useState(false)
   const overdue = task.status !== 'done' && task.due_date && task.due_date < todayIso()
   const trip = trips.find((t) => t.id === task.trip_id)
@@ -59,7 +63,7 @@ export function TaskRow({ task, showCategory = true, level = 1, inList = true, m
   const tool = 'rounded p-1 text-muted hover:bg-accent-soft hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent'
   return (
     <li
-      className={`group flex items-stretch ${over ? 'bg-accent-soft ring-2 ring-accent ring-inset' : inList ? (LEVEL_SHADE[level] ?? '') : ''}`}
+      className={`group relative flex items-stretch ${over === 'inside' ? 'bg-accent-soft ring-2 ring-accent ring-inset' : inList ? (LEVEL_SHADE[level] ?? '') : ''}`}
       draggable={!!manage && !editing}
       onDragStart={(e) => {
         if (!manage) return
@@ -68,18 +72,38 @@ export function TaskRow({ task, showCategory = true, level = 1, inList = true, m
         manage.onDragStart()
       }}
       onDragOver={(e) => {
-        if (!manage?.dropOk) return
+        if (!manage) return
+        // Top quarter: above this task; bottom quarter: below it; the middle: inside it.
+        const r = e.currentTarget.getBoundingClientRect()
+        const y = (e.clientY - r.top) / r.height
+        const wanted: Place = y < 0.28 ? 'before' : y > 0.72 ? 'after' : 'inside'
+        const place = manage.canDrop(wanted) ? wanted : wanted === 'inside' && manage.canDrop(y < 0.5 ? 'before' : 'after') ? (y < 0.5 ? 'before' : 'after') : null
+        if (!place) return setOver(null)
         e.preventDefault()
-        setOver(true)
+        e.dataTransfer.dropEffect = 'move'
+        setOver(place)
       }}
-      onDragLeave={() => setOver(false)}
+      onDragLeave={() => setOver(null)}
       onDrop={(e) => {
         e.preventDefault()
-        setOver(false)
-        manage?.onDropInto()
+        const place = over
+        setOver(null)
+        if (place) manage?.onDrop(place)
       }}
     >
+      {(over === 'before' || over === 'after') && (
+        <span
+          className={`pointer-events-none absolute right-0 z-10 h-0.5 bg-accent ${over === 'before' ? '-top-px' : '-bottom-px'}`}
+          style={{ left: `${indentRem + 0.375}rem` }}
+          aria-hidden
+        />
+      )}
       <span className="flex shrink-0 items-center" style={{ paddingLeft: `${indentRem - (manage ? 0.5 : 0)}rem` }}>
+        {manage && (
+          <span className="flex w-3.5 cursor-grab justify-center self-stretch text-muted opacity-0 group-hover:opacity-70" title="Drag to move" aria-hidden>
+            <Icon name="grip" className="size-3.5 self-center" />
+          </span>
+        )}
         {manage && (kids.length > 0 ? (
           <button className={tool} onClick={manage.onFold} aria-label={manage.folded ? 'Show subtasks' : 'Hide subtasks'} title={manage.folded ? 'Show subtasks' : 'Hide subtasks'}>
             <Icon name="chevron" className={`size-4 transition-transform ${manage.folded ? '' : 'rotate-90'}`} />
@@ -158,6 +182,7 @@ function NewRow({ level, onAdd, onClose }: { level: number; onAdd: (title: strin
   const [busy, setBusy] = useState(false)
   return (
     <li className={`flex items-center py-1.5 pr-3 ${LEVEL_SHADE[level] ?? ''}`} style={{ paddingLeft: `${0.75 + (level - 1) * 1.5 - 0.5}rem` }}>
+      <span className="w-3.5 shrink-0" />
       <span className="flex w-6 shrink-0 justify-center"><Icon name="plus" className="size-4 text-muted" /></span>
       <input
         autoFocus
@@ -187,19 +212,19 @@ function NewRow({ level, onAdd, onClose }: { level: number; onAdd: (title: strin
  * A list of tasks, with subtasks indented under their parent when both are in the list.
  * `manage` turns on the outline tools (Tasks page).
  */
-export function TaskList({ tasks, empty, showCategory, manage = false, draft = false, addRow = false }: { tasks: Task[]; empty: string; showCategory?: boolean; manage?: boolean; draft?: boolean; addRow?: boolean }) {
+export function TaskList({ tasks, empty, showCategory, manage = false, draft = false, addRow = false, reorder = false }: { tasks: Task[]; empty: string; showCategory?: boolean; manage?: boolean; draft?: boolean; addRow?: boolean; reorder?: boolean }) {
   const all = useApp((s) => s.data?.tasks ?? NONE)
   const [folded, setFolded] = useState<Set<number>>(() => new Set())
   const [dragging, setDragging] = useState<number | null>(null)
   // Where a new task is being typed: after which row, inside which parent, at what level.
-  const [adding, setAdding] = useState<{ after: number | null; parent: Task | null; level: number } | null>(null)
+  const [adding, setAdding] = useState<{ after: number | null; parent: Task | null; level: number; slot?: number } | null>(null)
   const add = async (title: string) => {
     if (!adding) return
     const p = adding.parent
-    const body = { title, draft, parent_id: p?.id ?? null, ...(p ? { category: p.category, area_id: p.area_id, trip_id: p.trip_id } : {}) }
+    const body = { title, draft, parent_id: p?.id ?? null, after_id: adding.slot ?? adding.after, ...(p ? { category: p.category, area_id: p.area_id, trip_id: p.trip_id } : {}) }
     const made = await save(() => api.post<Task>('/tasks', body))
     // Keep working down: the next new row goes under the task just added.
-    if (made?.id) setAdding((a) => (a ? { ...a, after: made.id } : a))
+    if (made?.id) setAdding((a) => (a ? { ...a, after: made.id, slot: made.id } : a))
   }
   const bottomRow = manage && addRow && (adding?.after === null
     ? <ul><NewRow level={1} onAdd={add} onClose={() => setAdding(null)} /></ul>
@@ -216,25 +241,17 @@ export function TaskList({ tasks, empty, showCategory, manage = false, draft = f
   for (const { task } of order) if (task.parent_id != null && (folded.has(task.parent_id) || hidden.has(task.parent_id))) hidden.add(task.id)
   const visible = order.filter(({ task }) => !hidden.has(task.id))
 
-  const move = (task: Task, parentId: number | null) => {
+  // Moves a task under a parent: last among its subtasks, or just after `afterId`. Subtasks come along.
+  const move = (task: Task, parentId: number | null, afterId?: number) => {
     const problem = parentProblem(task.id, parentId, all)
     if (problem) return useApp.getState().say(problem)
-    void save((force) => api.patch(`/tasks/${task.id}`, { parent_id: parentId, version: task.version, force }))
+    void save(() => api.post(`/tasks/${task.id}/move`, { parent_id: parentId, after_id: afterId }))
   }
   const fold = (id: number) => setFolded((f) => { const n = new Set(f); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const dragged = dragging != null ? all.find((t) => t.id === dragging) : undefined
 
   return (
     <>
-      {manage && dragged?.parent_id != null && (
-        <div
-          className="border-b border-dashed border-accent bg-accent-soft/50 px-3 py-2 text-center text-sm text-accent"
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => { e.preventDefault(); setDragging(null); move(dragged, null) }}
-        >
-          Drop here to make it a top-level task
-        </div>
-      )}
       <ul className="divide-y divide-line" onDragEnd={() => setDragging(null)}>
         {visible.map(({ task, level }, i) => {
           const inList = task.parent_id == null || ids.has(task.parent_id)
@@ -249,7 +266,7 @@ export function TaskList({ tasks, empty, showCategory, manage = false, draft = f
                 canOutdent: task.parent_id != null,
                 canAddSub: level < 3 && !parentProblem(null, task.id, all),
                 onIndent: () => sibling && move(task, sibling.id),
-                onOutdent: () => move(task, all.find((t) => t.id === task.parent_id)?.parent_id ?? null),
+                onOutdent: () => move(task, all.find((t) => t.id === task.parent_id)?.parent_id ?? null, task.parent_id ?? undefined),
                 onAddSub: () => {
                   setFolded((f) => { const n = new Set(f); n.delete(task.id); return n })
                   setAdding({ after: task.id, parent: task, level: level + 1 })
@@ -258,11 +275,27 @@ export function TaskList({ tasks, empty, showCategory, manage = false, draft = f
                   // Below the task and everything under it, at the same level.
                   let last = i
                   while (last + 1 < visible.length && visible[last + 1].level > level) last++
-                  setAdding({ after: visible[last].task.id, parent: all.find((t) => t.id === task.parent_id) ?? null, level })
+                  // Shown after its last subtask, but ordered straight after the task itself among its siblings.
+                  setAdding({ after: visible[last].task.id, slot: task.id, parent: all.find((t) => t.id === task.parent_id) ?? null, level })
                 },
                 onDragStart: () => setDragging(task.id),
-                onDropInto: () => { if (dragged) { setDragging(null); move(dragged, task.id) } },
-                dropOk: !!dragged && dragged.id !== task.id && dragged.parent_id !== task.id && !parentProblem(dragged.id, task.id, all),
+                canDrop: (place) => {
+                  if (!dragged || dragged.id === task.id) return false
+                  if (place === 'inside') return dragged.parent_id !== task.id && !parentProblem(dragged.id, task.id, all)
+                  if (!reorder) return false
+                  // Already right there: nothing to do.
+                  const next = visible.slice(i + 1).find((v) => v.task.parent_id === task.parent_id && v.level === level)
+                  if (place === 'after' && next?.task.id === dragged.id) return false
+                  const prev = sibling
+                  if (place === 'before' && prev?.id === dragged.id) return false
+                  return task.parent_id === dragged.parent_id || !parentProblem(dragged.id, task.parent_id, all)
+                },
+                onDrop: (place) => {
+                  if (!dragged) return
+                  setDragging(null)
+                  if (place === 'inside') return move(dragged, task.id)
+                  void save(() => api.post(`/tasks/${dragged.id}/move`, { parent_id: task.parent_id, [place === 'before' ? 'before_id' : 'after_id']: task.id }))
+                },
               }
             : undefined
           return (
