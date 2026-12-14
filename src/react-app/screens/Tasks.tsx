@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { TASK_CATEGORIES, type Task } from '../../shared/types'
 import { Icon } from '../components/Icon'
-import { TaskList } from '../components/TaskRow'
+import { TaskList, type FoldState } from '../components/TaskRow'
 import { Button, PageTitle } from '../components/ui'
 import { api } from '../lib/api'
 import { confirmDialog } from '../lib/confirm'
@@ -19,6 +19,8 @@ export function Tasks() {
   const [tab, setTab] = useState<Tab>(data.tasks.some((t) => t.state === 'draft') ? 'review' : 'active')
   const [groupBy, setGroupBy] = useState<GroupBy>('order')
   const [q, setQ] = useState('')
+  const fold: FoldState = useState<Set<number>>(() => new Set())
+  const [folded, setFolded] = fold
   const match = (t: Task) => !q || `${t.title} ${t.notes ?? ''}`.toLowerCase().includes(q.toLowerCase())
   const drafts = data.tasks.filter((t) => t.state === 'draft' && match(t)).sort(byOrder)
   const active = data.tasks.filter((t) => t.state === 'active' && t.status !== 'done' && match(t)).sort(groupBy === 'due' ? byDue : byOrder)
@@ -44,6 +46,12 @@ export function Tasks() {
       ['Nobody yet', active.filter((t) => !t.owners.length)] as [string, Task[]],
     ].filter(([, l]) => l.length)
   }
+
+  // Collapse all hides every subtask in the list on show; Expand all shows them again.
+  const shown = tab === 'review' ? drafts : tab === 'active' ? active : []
+  const parents = shown.filter((t) => shown.some((k) => k.parent_id === t.id)).map((t) => t.id)
+  const allFolded = parents.length > 0 && parents.every((id) => folded.has(id))
+  const toggleAll = () => setFolded(allFolded ? new Set() : new Set(parents))
 
   const tabs: [Tab, string, number][] = [
     ['review', 'To review', drafts.length],
@@ -73,12 +81,17 @@ export function Tasks() {
             <option value="trip">By trip</option>
           </select>
         )}
+        {parents.length > 0 && (
+          <Button onClick={toggleAll}>
+            <Icon name="chevron" className={`size-4 ${allFolded ? '' : 'rotate-90'}`} /> {allFolded ? 'Expand all' : 'Collapse all'}
+          </Button>
+        )}
         {tab === 'review' && drafts.length > 1 && <Button onClick={acceptAll}>Accept all</Button>}
       </div>
       {tab === 'review' && (
         <div className="card">
           <p className="border-b border-line px-3 py-2 text-sm text-muted">Open a draft's details to check it, set owners and dates, then Accept or Delete. Tasks you add here start as drafts.</p>
-          <TaskList tasks={drafts} empty="No drafts waiting." manage draft addRow reorder={!q} />
+          <TaskList tasks={drafts} empty="No drafts waiting." manage draft addRow reorder={!q} fold={fold} />
         </div>
       )}
       {tab === 'active' && (
@@ -86,7 +99,7 @@ export function Tasks() {
           {groups().map(([label, list]) => (
             <section key={label} className="card">
               {label && <h2 className="border-b border-line px-3 py-2 text-lg font-semibold">{label}</h2>}
-              <TaskList tasks={list} empty="No active tasks." showCategory={groupBy !== 'category'} manage addRow={groupBy === 'order'} reorder={groupBy === 'order' && !q} />
+              <TaskList tasks={list} empty="No active tasks." showCategory={groupBy !== 'category'} manage addRow={groupBy === 'order'} reorder={groupBy === 'order' && !q} fold={fold} />
             </section>
           ))}
           {!active.length && groupBy !== 'order' && groupBy !== 'due' && <p className="empty">No active tasks. Accept some drafts or add one.</p>}

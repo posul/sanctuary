@@ -4,7 +4,7 @@
 // or onto the middle of one to put it inside (on the Mac); subtasks travel with their parent. The side
 // panel (details button, or the pills) is for everything else. The same three-level rules as the
 // task panel apply (shared/tree.ts).
-import { Fragment, useRef, useState, type KeyboardEvent } from 'react'
+import { Fragment, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react'
 import { orderTree, parentProblem } from '../../shared/tree'
 import type { Task } from '../../shared/types'
 import { STATUS_LABEL } from '../../shared/types'
@@ -208,13 +208,18 @@ function NewRow({ level, onAdd, onClose }: { level: number; onAdd: (title: strin
   )
 }
 
+/** Ids of the tasks whose subtasks are hidden, and its setter. */
+export type FoldState = [Set<number>, Dispatch<SetStateAction<Set<number>>>]
+
 /**
  * A list of tasks, with subtasks indented under their parent when both are in the list.
  * `manage` turns on the outline tools (Tasks page).
  */
-export function TaskList({ tasks, empty, showCategory, manage = false, draft = false, addRow = false, reorder = false }: { tasks: Task[]; empty: string; showCategory?: boolean; manage?: boolean; draft?: boolean; addRow?: boolean; reorder?: boolean }) {
+export function TaskList({ tasks, empty, showCategory, manage = false, draft = false, addRow = false, reorder = false, fold: shared }: { tasks: Task[]; empty: string; showCategory?: boolean; manage?: boolean; draft?: boolean; addRow?: boolean; reorder?: boolean; fold?: FoldState }) {
   const all = useApp((s) => s.data?.tasks ?? NONE)
-  const [folded, setFolded] = useState<Set<number>>(() => new Set())
+  const own = useState<Set<number>>(() => new Set())
+  // The page can share one fold state across its lists (for Collapse all).
+  const [folded, setFolded] = shared ?? own
   const [dragging, setDragging] = useState<number | null>(null)
   // Where a new task is being typed: after which row, inside which parent, at what level.
   const [adding, setAdding] = useState<{ after: number | null; parent: Task | null; level: number; slot?: number } | null>(null)
